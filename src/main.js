@@ -1,0 +1,22 @@
+import Phaser from 'phaser';
+import './style.css';
+import Boot from './scenes/Boot.js';
+import Menu from './scenes/Menu.js';
+import Past from './scenes/Past.js';
+import Present from './scenes/Present.js';
+import Future from './scenes/Future.js';
+import { installAudioUnlock } from './audio.js';
+
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+installAudioUnlock();
+
+window.__game = new Phaser.Game({
+  type: location.search.includes('canvas') ? Phaser.CANVAS : Phaser.AUTO,
+  parent: 'game',
+  backgroundColor: '#070a22',
+  pixelArt: true,
+  roundPixels: true,
+  scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 720, height: 1280 },
+  input: { activePointers: 3 },
+  scene: [Boot, Menu, Past, Present, Future],
+});
