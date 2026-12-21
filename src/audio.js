@@ -81,15 +81,28 @@ function noise(dur, vol = 0.1, delay = 0) {
 }
 
 // Spoken pronunciation (browser speech synthesis, no audio files).
+// Network voices (e.g. "Google UK English") stall the page while they load, so a local voice is preferred
+// and the choice is made once, not on every word.
+let chosenVoice = null;
+function pickVoice() {
+  if (chosenVoice) return chosenVoice;
+  const voices = window.speechSynthesis?.getVoices() || [];
+  if (!voices.length) return null;
+  const en = voices.filter((x) => /^en/i.test(x.lang));
+  const rank = (x) => (x.localService ? 0 : 10) + (/^en[-_]GB/i.test(x.lang) ? 0 : 1) + (/natural|online|google/i.test(x.name) ? 3 : 0);
+  chosenVoice = en.sort((p, q) => rank(p) - rank(q))[0] || null;
+  return chosenVoice;
+}
+try { window.speechSynthesis?.addEventListener('voiceschanged', () => { chosenVoice = null; pickVoice(); }); pickVoice(); } catch (e) { /* ignore */ }
+
 function speak(text) {
   if (muted) return;
   try {
     const ss = window.speechSynthesis;
     if (!ss) return;
-    ss.cancel();
+    if (ss.speaking || ss.pending) ss.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    const voices = ss.getVoices();
-    const v = voices.find((x) => /^en[-_]GB/i.test(x.lang)) || voices.find((x) => /^en/i.test(x.lang));
+    const v = pickVoice();
     if (v) u.voice = v;
     u.lang = v ? v.lang : 'en-GB';
     u.rate = 0.85;
@@ -97,26 +110,21 @@ function speak(text) {
   } catch (e) { /* ignore */ }
 }
 
-// Recorded voice (public/voice/<word>.mp3|wav|m4a|ogg). If no file exists the browser voice reads the word.
-const voiceFound = {};      // word -> url, or false when no recording exists
+// Recorded voice: drop files named after the word (turkey.mp3, ...) into src/assets/voice/.
+// They are bundled and found at build time, so there are no failed requests. A word without a file uses the browser voice.
+const VOICE_URLS = {};
+Object.entries(import.meta.glob('./assets/voice/*.{mp3,wav,m4a,ogg}', { eager: true, query: '?url', import: 'default' }))
+  .forEach(([path, url]) => { VOICE_URLS[path.split('/').pop().replace(/\.[^.]+$/, '')] = url; });
 let voiceAudio = null;
 function playVoice(word, fallback = word) {
   if (muted) return;
-  try { window.speechSynthesis?.cancel(); } catch (e) { /* ignore */ }
+  try { const ss = window.speechSynthesis; if (ss?.speaking || ss?.pending) ss.cancel(); } catch (e) { /* ignore */ }
   if (voiceAudio) { voiceAudio.pause(); voiceAudio = null; }
-  if (voiceFound[word] === false) { speak(fallback); return; }
-  const exts = voiceFound[word] ? [voiceFound[word]] : ['mp3', 'wav', 'm4a', 'ogg'];
-  const attempt = (i) => {
-    if (i >= exts.length) { voiceFound[word] = false; speak(fallback); return; }
-    const a = new Audio(`${import.meta.env.BASE_URL}voice/${word}.${exts[i]}`);
-    voiceAudio = a;
-    let failed = false;
-    const next = () => { if (failed) return; failed = true; attempt(i + 1); };
-    a.addEventListener('error', next, { once: true });
-    a.addEventListener('playing', () => { voiceFound[word] = exts[i]; }, { once: true });
-    a.play().catch(next);
-  };
-  attempt(0);
+  const url = VOICE_URLS[word];
+  if (!url) { speak(fallback); return; }
+  const a = new Audio(url);
+  voiceAudio = a;
+  a.play().catch(() => speak(fallback));
 }
 
 const SOUNDS = {

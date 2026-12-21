@@ -22,3 +22,17 @@ window.__game = new Phaser.Game({
   input: { activePointers: 3 },
   scene: [Boot, Menu, Past, Present, Future, Joy],
 });
+
+// Debug: open the game with ?fps to see the frame rate and the longest frame (ms) of the last second.
+if (location.search.includes('fps')) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:4px;bottom:4px;z-index:99;background:#000a;color:#8f8;font:12px monospace;padding:2px 6px;border-radius:4px;pointer-events:none';
+  document.body.appendChild(box);
+  let last = performance.now(), worst = 0, frames = 0, since = last;
+  const tick = (t) => {
+    worst = Math.max(worst, t - last); last = t; frames += 1;
+    if (t - since >= 1000) { box.textContent = `${frames} fps, worst ${Math.round(worst)} ms`; frames = 0; worst = 0; since = t; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
