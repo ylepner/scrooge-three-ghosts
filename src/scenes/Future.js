@@ -97,7 +97,7 @@ export default class Future extends Phaser.Scene {
   toMenu() { clearUI(); this.scene.start('Menu'); }
 
   // ---------------------------------------------------------------- opening scene
-  // The ghost appears, Scrooge panics and hands over all his money. It changes nothing.
+  // The ghost appears, Scrooge offers all his money, the ghost takes it, says it changes nothing, and a grave opens.
   talk() {
     const wait = (ms) => new Promise((res) => this.time.delayedCall(ms, res));
     const say = (fn, ms) => { fn(); return wait(ms + 350); };
@@ -107,12 +107,13 @@ export default class Future extends Phaser.Scene {
       this.cameras.main.shake(400, 0.003);
       await wait(1700);                                              // the ghost glides in
       this.trembling = true;                                         // Scrooge shakes from now on
-      await scrooge('W-what is that?! I am so afraid!', 2300);
-      await this.riseGrave();                                        // an open grave opens on the left
-      await scrooge('I can give you all my money!', 2200);
-      await ghost('Give it!', 1400);
+      await scrooge('Ghost of the Future! I fear you more than any spectre I have seen.', 3800);   // Dickens, Stave IV
+      await scrooge('I can pay you! Please!', 2000);
+      await ghost('You can.', 1400);
       await this.giveGold();
-      await ghost('It did not help.', 2300);
+      await ghost('But it changes nothing.', 2300);
+      await this.riseGrave();                                        // and an open grave appears on the left
+      await wait(500);
       this.shout();                                                  // and the hunt begins
       this.phase = 'wait'; this.timer = 0.9; this.scareT = 3.5;
     })();

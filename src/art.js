@@ -242,6 +242,12 @@ export function buildTextures(scene) {
   joyArt(scene);
   iconArt(scene);
   iconArt2(scene);
+  canvasTex(scene, 'qbox', 16, 16, (c) => {
+    R(c, 0, 0, 16, 16, '#5a3a00'); R(c, 1, 1, 14, 14, '#ffd84a'); R(c, 1, 1, 14, 2, '#fff3a0'); R(c, 1, 1, 2, 14, '#fff3a0'); R(c, 13, 3, 2, 12, '#d49a1a'); R(c, 3, 13, 12, 2, '#d49a1a');
+    [[2, 2], [13, 2], [2, 13], [13, 13]].forEach(([x, y]) => R(c, x, y, 1, 1, '#8a5a00'));
+    c.fillStyle = '#7a1a2b';
+    [[6, 4, 4, 1], [5, 5, 2, 2], [9, 5, 2, 3], [8, 8, 2, 1], [7, 9, 2, 2], [7, 12, 2, 1]].forEach(([x, y, w, h]) => c.fillRect(x, y, w, h));
+  });
   canvasTex(scene, 'fog', 160, 56, (c) => {
     c.save(); c.translate(80, 28); c.scale(1, 0.35);
     const g = c.createRadialGradient(0, 0, 0, 0, 0, 80);

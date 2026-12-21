@@ -39,7 +39,8 @@ export default class Past extends Phaser.Scene {
     this.gap = L1.GAP_START; this.stun = 0; this.inv = 0;
     this.coins = L1.START_COINS; this.score = 0; this.caught = 0;
     this.obstacles = []; this.pickups = []; this.shots = [];
-    this.qWords = chooseWords(L1.QUESTIONS + L1.EXTRA_QUESTIONS);
+    this.qWords = chooseWords(L1.QMARK_AT.length + 1);
+    this.qmarks = []; this.qmIdx = 0;
     this.lunge = null; this.lungeIdx = 0; this.caughtBusy = false; this.qIndex = 0; this.answers = [];
     this.prevBest = store.data.best;
 
@@ -160,6 +161,36 @@ export default class Past extends Phaser.Scene {
     if (Math.random() < 0.2) for (let i = 0; i < 4; i++) this.addCoin(x0 - 130 - i * 26, FEET - 22);
   }
 
+  nextWord() { const w = this.qWords[this.qIndex % this.qWords.length]; this.qIndex += 1; return w; }
+
+  // A floating question-mark block: jump into it and a word question pops up (a kind one: no punishment).
+  spawnQmark() {
+    const x = W + 40, y = FEET - L1.QMARK_Y;
+    const glow = this.add.image(x, y, 'glow').setScale(1.6).setAlpha(0.55).setDepth(6).setBlendMode(1);
+    const spr = this.add.image(x, y, 'qbox').setScale(2.6).setDepth(7);
+    this.qmarks.push({ spr, glow, x, y, ph: Math.random() * 6 });
+    this.nextSpawn = Math.max(this.nextSpawn, this.dist + 120);
+  }
+
+  async onQmark(q) {
+    if (this.paused || this.lunge || this.caughtBusy) return false;
+    const word = this.nextWord();
+    this.paused = true;
+    sfx.play('jingle'); this.sparks(q.x, q.y, 10);
+    this.cameras.main.flash(160, 255, 235, 160);
+    this.time.delayedCall(450, async () => {
+      const { correct } = await askMeaning(word, { label: 'A QUESTION BLOCK! WHAT DOES THIS WORD MEAN?' });
+      this.answers.push({ form: word.form, correct });
+      if (correct) {
+        this.addScore(L1.SCORE_QMARK); this.coins += L1.COINS_QMARK;
+        pop(this, PLAYER_X, this.py - 70, `+${L1.SCORE_QMARK}  +${L1.COINS_QMARK} coins`, '#ffe27a');
+      }
+      this.inv = Math.max(this.inv, 1.2);
+      this.paused = false;
+    });
+    return true;
+  }
+
   addCoin(x, y) {
     const spr = this.add.image(x, y, 'coin').setScale(1.8).setDepth(7);
     this.pickups.push({ spr, x, y, ph: Math.random() * 6 });
@@ -183,34 +214,25 @@ export default class Past extends Phaser.Scene {
     this.tweens.add({ targets: t, alpha: 0, y: 224, delay: 900, duration: 500, onComplete: () => t.destroy() });
   }
 
-  // The ghost has Scrooge: the chase stops and a word question decides how far he gets pushed back.
+  // The ghost has Scrooge: no question, he just drops some coins and the chase goes on.
   onCaught() {
     if (this.caughtBusy) return;
     this.caughtBusy = true; this.lunge = null; this.caught += 1;
     sfx.play('boo');
     this.cameras.main.flash(250, 160, 190, 255);
-    const word = this.qWords[this.qIndex];
-    if (!word) {                           // no words left: the old gentle penalty
-      this.addScore(L1.SCORE_CAUGHT); this.gap = L1.CAUGHT_RESET; this.inv = 2.0; this.caughtBusy = false;
-      return;
+    this.cameras.main.shake(220, 0.006);
+    const lost = Math.min(this.coins, L1.COINS_LOST);
+    this.coins -= lost;
+    for (let i = 0; i < lost; i++) store.coin('spend');
+    const label = lost ? `Got you!  -${lost} coin${lost > 1 ? 's' : ''}` : 'Got you!';
+    const t = txt(this, 180, 250, label, 24, '#ff9a9a', { ox: 0.5, oy: 0.5 }).setDepth(90);
+    this.tweens.add({ targets: t, alpha: 0, y: 226, delay: 700, duration: 500, onComplete: () => t.destroy() });
+    for (let i = 0; i < lost; i++) {          // coins scatter out of his pockets
+      const c = this.add.image(PLAYER_X, this.py - 30, 'coin').setScale(1.8).setDepth(70);
+      this.tweens.add({ targets: c, x: PLAYER_X + Phaser.Math.Between(-60, 20), y: this.py - Phaser.Math.Between(60, 110), alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => c.destroy() });
     }
-    this.qIndex += 1; this.paused = true;
-    const t = txt(this, 180, 250, 'Got you!', 26, '#c8e0ff', { ox: 0.5, oy: 0.5 }).setDepth(90);
-    this.time.delayedCall(650, async () => {
-      t.destroy();
-      const { correct } = await askMeaning(word, { label: 'THE GHOST CAUGHT YOU! WHAT DOES THIS WORD MEAN?' });
-      this.answers.push({ form: word.form, correct });
-      if (correct) {
-        this.addScore(L1.SCORE_CORRECT);
-        this.gap = L1.AFTER_RIGHT;
-        pop(this, PLAYER_X, this.py - 70, `+${L1.SCORE_CORRECT}`, '#9be29b');
-        this.cameras.main.flash(200, 255, 235, 160);
-      } else {
-        this.gap = L1.AFTER_WRONG;
-      }
-      this.inv = 2.2; this.stun = 0;
-      this.paused = false; this.caughtBusy = false;
-    });
+    this.gap = L1.CAUGHT_RESET; this.inv = 2.0; this.stun = 0;
+    this.time.delayedCall(500, () => { this.caughtBusy = false; });
   }
 
   finish() {
@@ -272,6 +294,19 @@ export default class Past extends Phaser.Scene {
         this.coins += 1; this.addScore(L1.SCORE_COIN); store.coin('collect');
         sfx.play('coin'); this.sparks(c.x, c.y, 4); pop(this, c.x, c.y - 12, '+10', '#ffe27a');
         c.spr.destroy(); return false;
+      }
+      return true;
+    });
+
+    // question blocks
+    if (this.qmIdx < L1.QMARK_AT.length && this.runT / L1.RUN_SECONDS >= L1.QMARK_AT[this.qmIdx] - 2.1 / L1.RUN_SECONDS) { this.qmIdx += 1; this.spawnQmark(); }
+    this.qmarks = this.qmarks.filter((q) => {
+      q.x -= L1.SCROLL * dt; q.spr.x = q.x; q.glow.x = q.x;
+      q.spr.y = q.y + Math.sin(time / 260 + q.ph) * 3; q.glow.y = q.spr.y;
+      q.glow.setAlpha(0.45 + Math.sin(time / 150) * 0.15);
+      if (q.x < -30) { q.spr.destroy(); q.glow.destroy(); return false; }
+      if (!this.paused && !this.lunge && !this.caughtBusy && Math.abs(q.x - PLAYER_X) < 20 && Math.abs(q.spr.y - (this.py - 22)) < 28) {
+        q.spr.destroy(); q.glow.destroy(); this.onQmark(q); return false;
       }
       return true;
     });

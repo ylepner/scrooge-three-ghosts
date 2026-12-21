@@ -7,9 +7,11 @@ export const PLAYER_X = 112;
 export const L1 = {
   RUN_SECONDS: 52,       // running time, question time not counted
   SCROLL: 150,           // px/s the world scrolls
-  QUESTIONS: 5,          // scripted lunges (the ghost always catches Scrooge)
-  EXTRA_QUESTIONS: 3,    // extra words in case the ghost catches him by itself
-  QUESTION_AT: [0.1, 0.28, 0.46, 0.64, 0.82], // share of the run when each lunge starts
+  COINS_LOST: 3,         // coins Scrooge drops when the ghost catches him (no question)
+  QUESTION_AT: [0.1, 0.28, 0.46, 0.64, 0.82], // share of the run when each scripted lunge starts (a catch costs coins, there is no question)
+  QMARK_AT: [0.19, 0.37, 0.55, 0.73, 0.91],         // question-mark blocks arrive between the lunges (jump to hit one)
+  QMARK_Y: 72,                                // height above the ground (reachable only by jumping)
+  SCORE_QMARK: 40, COINS_QMARK: 2,
   LUNGE_RATE: 85,        // px/s the ghost closes in during a lunge (coins cannot stop it)
   AFTER_RIGHT: 125,      // gap after a right answer (pushed well back)
   AFTER_WRONG: 88,       // gap after a wrong answer (no punishment, only less room)

@@ -59,9 +59,10 @@ canvas { display: block; touch-action: none; }
 .btn.small { width: auto; display: inline-block; padding: 8px 14px; min-height: 40px; font-size: 16px; margin: 6px 4px 0; }
 
 /* ---------- menu ---------- */
-.menu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 7vh 20px 20px; box-sizing: border-box; text-align: center; overflow-y: auto; }
+.menu { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 7vh 20px 20px; box-sizing: border-box; text-align: center; overflow-y: auto; container-type: inline-size; }
 .menu .title {
-  font: bold clamp(34px, 9vw, 54px)/1.02 var(--serif); font-variant: small-caps; letter-spacing: .04em; color: var(--gold-l);
+  max-width: 100%; overflow-wrap: anywhere;
+  font: bold clamp(26px, 9vw, 54px)/1.02 var(--serif); font-size: clamp(24px, 8.2cqw, 54px); font-variant: small-caps; letter-spacing: .04em; color: var(--gold-l);
   text-shadow: 0 3px 0 var(--burgundy-d), 0 0 18px rgba(240, 207, 106, .55);
 }
 .menu .sub { color: var(--cream); font-style: italic; font-size: 17px; margin: 8px 0 0; text-shadow: 0 2px 4px #000; }
@@ -128,3 +129,7 @@ canvas { display: block; touch-action: none; }
 
 .row { display: flex; gap: 6px; }
 .row .btn { margin-top: 10px; padding: 8px 2px; min-height: 42px; font-size: 14px; letter-spacing: 0; }
+
+/* menu: readable secondary buttons on the dark street, one-line round buttons */
+.menu .btn.ghost { color: var(--cream); border-color: var(--cream); background: rgba(0, 0, 0, .3); }
+.menu .row .btn { white-space: nowrap; font-size: 13px; padding-left: 0; padding-right: 0; }
