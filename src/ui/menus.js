@@ -11,7 +11,7 @@ export function showMenu({ onPlay, onBook, onLevel }) {
   box.appendChild(btn('MY WORD BOOK', 'green', onBook));
   // TEST shortcuts: jump straight into one round
   const test = h('div', 'row');
-  [['ROUND 1', 'Past'], ['ROUND 2', 'Present'], ['ROUND 3', 'Future']].forEach(([label, key]) => test.appendChild(btn(label, 'green', () => onLevel(key))));
+  [['ROUND 1', 'Past'], ['ROUND 2', 'Present'], ['ROUND 3', 'Future'], ['BONUS', 'Joy']].forEach(([label, key]) => test.appendChild(btn(label, 'green', () => onLevel(key))));
   box.appendChild(test);
   const row = h('div', 'row');
   row.appendChild(btn('HOW TO', 'ghost', () => showHow()));
@@ -48,15 +48,16 @@ export function showHow() {
   overlay(c, { slot: 'how' });
 }
 
-export function showInstructions({ kicker, title, text, onGo }) {
+export function showInstructions({ kicker, title, text, onGo, onSkip }) {
   const c = h('div', 'card');
   c.innerHTML = `<div class="q-label">${esc(kicker)}</div><h2>${esc(title)}</h2>
     <div class="ornament">&#10043; &#10043; &#10043;</div>${text ? `<p>${text}</p>` : ''}`;
   c.appendChild(btn('GO!', '', () => { closeSlot('intro'); onGo(); }));
+  if (onSkip) c.appendChild(btn('SKIP BONUS', 'ghost', () => { closeSlot('intro'); onSkip(); }));
   return overlay(c, { slot: 'intro' });
 }
 
-export function showPause({ onResume, onMenu }) {
+export function showPause({ onResume, onMenu, onSkip }) {
   const c = h('div', 'card');
   c.innerHTML = '<h2>Paused</h2><div class="ornament">&#10043; &#10043; &#10043;</div>';
   c.appendChild(btn('RESUME', '', () => { closeSlot('pause'); onResume(); }));
@@ -64,6 +65,7 @@ export function showPause({ onResume, onMenu }) {
   const label = () => { snd.textContent = sfx.muted ? 'SOUND: OFF' : 'SOUND: ON'; };
   label();
   c.appendChild(snd);
+  if (onSkip) c.appendChild(btn('SKIP BONUS', 'ghost', () => { closeSlot('pause'); onSkip(); }));
   c.appendChild(btn('MAIN MENU', 'ghost', () => { closeSlot('pause'); onMenu(); }));
   return overlay(c, { slot: 'pause' });
 }

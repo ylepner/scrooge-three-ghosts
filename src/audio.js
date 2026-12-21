@@ -97,7 +97,31 @@ function speak(text) {
   } catch (e) { /* ignore */ }
 }
 
+// Recorded voice (public/voice/<word>.mp3|wav|m4a|ogg). If no file exists the browser voice reads the word.
+const voiceFound = {};      // word -> url, or false when no recording exists
+let voiceAudio = null;
+function playVoice(word, fallback = word) {
+  if (muted) return;
+  try { window.speechSynthesis?.cancel(); } catch (e) { /* ignore */ }
+  if (voiceAudio) { voiceAudio.pause(); voiceAudio = null; }
+  if (voiceFound[word] === false) { speak(fallback); return; }
+  const exts = voiceFound[word] ? [voiceFound[word]] : ['mp3', 'wav', 'm4a', 'ogg'];
+  const attempt = (i) => {
+    if (i >= exts.length) { voiceFound[word] = false; speak(fallback); return; }
+    const a = new Audio(`${import.meta.env.BASE_URL}voice/${word}.${exts[i]}`);
+    voiceAudio = a;
+    let failed = false;
+    const next = () => { if (failed) return; failed = true; attempt(i + 1); };
+    a.addEventListener('error', next, { once: true });
+    a.addEventListener('playing', () => { voiceFound[word] = exts[i]; }, { once: true });
+    a.play().catch(next);
+  };
+  attempt(0);
+}
+
 const SOUNDS = {
+  jingle: () => [1568, 1976, 2349, 1976, 2637].forEach((f, i) => tone(f, 0.1, 'sine', 0.05, 0, i * 0.06)),
+  plop: () => { noise(0.08, 0.04); tone(200, 0.12, 'sine', 0.04, 110); },
   boo: () => { tone(165, 0.55, 'sawtooth', 0.075, 88); tone(170, 0.55, 'square', 0.04, 92); tone(82, 0.6, 'sine', 0.07, 60); noise(0.12, 0.04); },
   woo: () => { tone(240, 0.5, 'sine', 0.07, 520); tone(520, 0.6, 'sine', 0.06, 230, 0.4); tone(250, 0.9, 'triangle', 0.03, 300); },
   step: () => { noise(0.04, 0.035); tone(95, 0.05, 'triangle', 0.04); },
@@ -128,5 +152,13 @@ export const sfx = {
     return muted;
   },
   speak,
+  voice: playVoice,
+  // Pause menu: freeze every sound (synth, recorded voice, speech) and thaw it on resume.
+  freeze(on) {
+    try {
+      if (on) { ctx?.suspend(); voiceAudio?.pause(); window.speechSynthesis?.pause(); }
+      else { ctx?.resume(); voiceAudio?.play().catch(() => {}); window.speechSynthesis?.resume(); }
+    } catch (e) { /* ignore */ }
+  },
   resume() { initAudio(); },
 };

@@ -59,3 +59,20 @@ export const L2 = {
   SCORE_RIGHT: 20, SCORE_WRONG: -5, SCORE_FINISH: 50,
   GOLD_PER_RIGHT: 5,     // money earned for every correct word
 };
+
+// Bonus: Christmas Joy (gift delivery)
+export const JOY = {
+  DURATION: 34,                       // seconds of flying (picture reveals are not counted)
+  WORDS: 10,                          // golden chimneys per game, one new word each
+  GOLDEN_EVERY: 3,                    // every 3rd chimney is golden
+  REVEAL_S: 2.6,                      // how long the picture card stays
+  SLOW: 0.1,                          // world speed while a picture is shown
+  SPEED_START: 135, SPEED_END: 175,   // px/s the rooftops scroll
+  SLEIGH_X: 98, SLEIGH_Y: 170,
+  GRAVITY: 900,
+  GIFT_DRIFT: -18,                    // gifts fall almost straight down relative to the screen
+  HIT_R: 17,                          // forgiving chimney opening (px)
+  COOLDOWN: 0.22,
+  CHIMNEY_Y: 334,                     // every chimney opening sits at this height
+  SCORE_STAR: 10,
+};

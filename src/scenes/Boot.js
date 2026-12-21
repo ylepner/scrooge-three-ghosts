@@ -7,6 +7,6 @@ export default class Boot extends Phaser.Scene {
   create() {
     buildTextures(this);
     const h = location.hash;
-    this.scene.start(h === '#level1' ? 'Past' : h === '#level2' ? 'Present' : h === '#level3' ? 'Future' : 'Menu');
+    this.scene.start(h === '#level1' ? 'Past' : h === '#level2' ? 'Present' : h === '#level3' ? 'Future' : h === '#bonus' ? 'Joy' : 'Menu');
   }
 }

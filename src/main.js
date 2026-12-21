@@ -5,6 +5,7 @@ import Menu from './scenes/Menu.js';
 import Past from './scenes/Past.js';
 import Present from './scenes/Present.js';
 import Future from './scenes/Future.js';
+import Joy from './scenes/Joy.js';
 import { installAudioUnlock, sfx } from './audio.js';
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -19,5 +20,5 @@ window.__game = new Phaser.Game({
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 720, height: 1280 },
   input: { activePointers: 3 },
-  scene: [Boot, Menu, Past, Present, Future],
+  scene: [Boot, Menu, Past, Present, Future, Joy],
 });

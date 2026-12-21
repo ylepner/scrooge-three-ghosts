@@ -6,7 +6,8 @@ import { chooseWords, distractors } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { h, clearUI, root } from '../ui/dom.js';
-import { showInstructions, showPause, showResults } from '../ui/menus.js';
+import { showInstructions, showResults } from '../ui/menus.js';
+import { pauseGame } from '../ui/pause.js';
 import { session } from '../session.js';
 
 const FEET = GROUND_Y + 6;
@@ -90,7 +91,7 @@ export default class Present extends Phaser.Scene {
     b.addEventListener('click', () => {
       if (!this.running || this.paused) return;
       this.paused = true;
-      showPause({ onResume: () => { this.paused = false; }, onMenu: () => this.toMenu() });
+      pauseGame(this, { onResume: () => { this.paused = false; }, onMenu: () => this.toMenu() });
     });
     root().appendChild(b);
   }

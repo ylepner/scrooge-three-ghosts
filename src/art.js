@@ -97,13 +97,13 @@ function glow(scene) {
 // ---------- backgrounds (360 wide tiles that repeat seamlessly) ----------
 export const GROUND_Y = 470;
 
-function sky(scene, key = 'sky', bands = ['#070a22', '#0a0e2c', '#0e1334', '#131a3e', '#1a2148', '#232a52', '#2e3158', '#3a385e'], moon = true) {
+function sky(scene, key = 'sky', bands = ['#070a22', '#0a0e2c', '#0e1334', '#131a3e', '#1a2148', '#232a52', '#2e3158', '#3a385e'], moon = true, stars = true) {
   canvasTex(scene, key, 360, 640, (c) => {
     const bh = Math.ceil(GROUND_Y / bands.length);
     bands.forEach((col, i) => { c.fillStyle = col; c.fillRect(0, i * bh, 360, bh); });
     c.fillStyle = bands[bands.length - 1]; c.fillRect(0, GROUND_Y, 360, 640 - GROUND_Y);
     const r = rng(7);
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < (stars ? 70 : 0); i++) {
       c.fillStyle = r() > 0.8 ? '#fff3b0' : (moon ? '#c8d0ff' : '#ffe0f0');
       c.fillRect(Math.floor(r() * 360), Math.floor(r() * 300), 1, 1);
     }
@@ -239,12 +239,294 @@ export function buildTextures(scene) {
   groundTile(scene, 'ground_f', '#22263c', '#2b3050', '#1b1f33');
   ghostFuture(scene);
   graveArt(scene);
+  joyArt(scene);
+  iconArt(scene);
+  iconArt2(scene);
   canvasTex(scene, 'fog', 160, 56, (c) => {
     c.save(); c.translate(80, 28); c.scale(1, 0.35);
     const g = c.createRadialGradient(0, 0, 0, 0, 0, 80);
     g.addColorStop(0, 'rgba(190,205,235,0.55)'); g.addColorStop(1, 'rgba(190,205,235,0)');
     c.fillStyle = g; c.fillRect(-80, -80, 160, 160); c.restore();
   });
+}
+
+// ---------- pixel illustrations for the bonus words (32x32, drawn pixel by pixel) ----------
+const R = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+const D = (c, cx, cy, r, col) => { c.fillStyle = col; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.6) c.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1); };
+const E = (c, cx, cy, rx, ry, col) => { c.fillStyle = col; for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1.05) c.fillRect(Math.round(cx + x), Math.round(cy + y), 1, 1); };
+// a leaf lying along an angle (degrees), widest in the middle
+const leaf = (c, x, y, len, wid, ang, col, vein) => {
+  const a = (ang * Math.PI) / 180;
+  for (let t = 0; t <= len; t += 0.5) {
+    const w = Math.max(0.6, Math.sin((Math.PI * t) / len) * wid);
+    D(c, x + Math.cos(a) * t, y + Math.sin(a) * t, Math.round(w), col);
+  }
+  if (vein) { c.fillStyle = vein; for (let t = 1; t < len - 1; t += 1) c.fillRect(Math.round(x + Math.cos(a) * t), Math.round(y + Math.sin(a) * t), 1, 1); }
+};
+
+function iconArt(scene) {
+  const icon = (word, draw) => canvasTex(scene, 'ic_' + word, 32, 32, (c) => draw(c));
+
+  icon('turkey', (c) => {
+    E(c, 16, 25, 15, 5, '#c9c9d8'); E(c, 16, 24, 13, 4, '#f4f4fb');
+    E(c, 5, 16, 3, 5, '#a0561a'); R(c, 3, 20, 2, 4, '#fff6dc'); D(c, 3, 25, 1, '#fff6dc'); D(c, 5, 25, 1, '#fff6dc');
+    E(c, 27, 16, 3, 5, '#a0561a'); R(c, 27, 20, 2, 4, '#fff6dc'); D(c, 26, 25, 1, '#fff6dc'); D(c, 28, 25, 1, '#fff6dc');
+    E(c, 16, 16, 10, 8, '#b5651d'); E(c, 16, 19, 9, 5, '#8a4a14'); E(c, 13, 12, 5, 3, '#e09a48'); E(c, 20, 13, 3, 2, '#d98a3a');
+    D(c, 6, 27, 1, '#2f9e4a'); D(c, 10, 28, 1, '#2f9e4a'); D(c, 25, 28, 1, '#2f9e4a'); D(c, 28, 27, 1, '#d8322e'); D(c, 21, 28, 1, '#d8322e');
+  });
+
+  icon('wreath', (c) => {
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const d = Math.hypot(x - 16, y - 15);
+      if (d > 8 && d < 14) { c.fillStyle = ((x * 7 + y * 13) % 5 < 2) ? '#2c8a45' : ((x + y) % 3 ? '#1f6a35' : '#3fae5c'); c.fillRect(x, y, 1, 1); }
+    }
+    [[8, 9], [24, 10], [6, 20], [26, 21], [16, 2], [14, 28]].forEach(([x, y]) => { D(c, x, y, 1, '#d8322e'); c.fillStyle = '#ff8a8a'; c.fillRect(x - 1, y - 1, 1, 1); });
+    E(c, 11, 27, 5, 3, '#d8322e'); E(c, 21, 27, 5, 3, '#d8322e'); D(c, 16, 27, 2, '#a01820');
+    R(c, 12, 29, 3, 3, '#d8322e'); R(c, 17, 29, 3, 3, '#d8322e');
+  });
+
+  icon('bells', (c) => {
+    const bell = (cx, cy) => {
+      E(c, cx, cy, 6, 6, '#d4a72c'); R(c, cx - 6, cy, 13, 8, '#d4a72c'); R(c, cx - 8, cy + 8, 17, 3, '#d4a72c');
+      E(c, cx - 2, cy - 2, 3, 3, '#fff0a0'); R(c, cx - 5, cy + 1, 2, 7, '#ffd84a'); R(c, cx - 8, cy + 8, 17, 1, '#ffd84a');
+      R(c, cx + 3, cy + 1, 3, 7, '#a67c00'); D(c, cx, cy + 12, 2, '#a67c00');
+    };
+    bell(10, 12); bell(23, 14);
+    leaf(c, 16, 6, 8, 2, 200, '#1f7a3a'); leaf(c, 16, 6, 8, 2, -20, '#2c8a45');
+    E(c, 13, 5, 3, 2, '#d8322e'); E(c, 19, 5, 3, 2, '#d8322e'); D(c, 16, 5, 1, '#a01820');
+    D(c, 15, 8, 1, '#d8322e'); D(c, 18, 8, 1, '#d8322e');
+  });
+
+  icon('gingerbread', (c) => {
+    const B = '#b5651d', S = '#8a4a14';
+    D(c, 16, 7, 5, S); D(c, 16, 7, 4, B);
+    R(c, 10, 12, 12, 11, B); R(c, 3, 12, 26, 4, B); D(c, 3, 14, 2, B); D(c, 29, 14, 2, B);
+    R(c, 10, 22, 5, 9, B); R(c, 17, 22, 5, 9, B); D(c, 12, 31, 2, B); D(c, 19, 31, 2, B);
+    c.fillStyle = '#fff6dc';
+    R(c, 3, 12, 3, 1, '#fff6dc'); R(c, 26, 12, 3, 1, '#fff6dc'); R(c, 10, 29, 5, 1, '#fff6dc'); R(c, 17, 29, 5, 1, '#fff6dc');
+    for (let x = 11; x < 22; x += 2) { c.fillRect(x, 12, 1, 1); c.fillRect(x + 1, 13, 1, 1); }
+    D(c, 16, 16, 1, '#d8322e'); D(c, 16, 20, 1, '#2f9e4a'); R(c, 14, 6, 1, 2, '#222'); R(c, 18, 6, 1, 2, '#222');
+    R(c, 14, 9, 5, 1, '#fff6dc'); R(c, 13, 8, 1, 1, '#fff6dc'); R(c, 19, 8, 1, 1, '#fff6dc');
+  });
+
+  icon('candle', (c) => {
+    D(c, 16, 7, 9, 'rgba(255,216,74,0.22)'); D(c, 16, 7, 6, 'rgba(255,230,120,0.28)');
+    R(c, 8, 29, 16, 3, '#a67c00'); R(c, 10, 27, 12, 3, '#d4a72c'); E(c, 16, 27, 8, 2, '#ffd84a');
+    R(c, 12, 12, 8, 16, '#fff6dc'); R(c, 17, 12, 3, 16, '#e3d4a6'); R(c, 12, 14, 1, 5, '#fffdf0'); R(c, 18, 13, 2, 5, '#f1e6bd');
+    E(c, 16, 12, 4, 1, '#fffdf0');
+    E(c, 16, 6, 2, 5, '#ff9a2a'); E(c, 16, 7, 2, 3, '#ffd84a'); E(c, 16, 8, 1, 2, '#fff8c0'); R(c, 16, 10, 1, 3, '#333');
+  });
+
+  icon('stocking', (c) => {
+    const shape = (col, dx = 0, dy = 0) => {
+      R(c, 12 + dx, 6 + dy, 10, 14, col); R(c, 12 + dx, 16 + dy, 15, 8, col); E(c, 25 + dx, 20 + dy, 3, 4, col); R(c, 12 + dx, 22 + dy, 14, 3, col);
+    };
+    [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy]) => shape('#6a0e18', dx, dy));
+    shape('#d8322e');
+    R(c, 12, 6, 2, 16, '#ee6a62'); R(c, 19, 6, 3, 14, '#a01820');
+    R(c, 22, 16, 6, 8, '#2f9e4a'); R(c, 12, 19, 4, 5, '#2f9e4a');
+    R(c, 22, 16, 6, 1, '#3fae5c'); R(c, 12, 19, 4, 1, '#3fae5c');
+    // fluffy white cuff with a grey edge
+    R(c, 9, 2, 16, 7, '#9aa6c0'); R(c, 10, 3, 14, 5, '#ffffff'); R(c, 10, 7, 14, 1, '#dfe6f4');
+    [[11, 3], [15, 4], [19, 3], [22, 5]].forEach(([x, y]) => R(c, x, y, 2, 1, '#e8eef9'));
+    R(c, 23, 0, 4, 4, '#a67c00'); R(c, 24, 1, 2, 2, '#ffd84a');
+  });
+
+  icon('carol', (c) => {
+    R(c, 4, 3, 24, 26, '#d4a72c'); R(c, 5, 4, 22, 24, '#fff6dc'); R(c, 15, 4, 1, 24, '#e3d4a6');
+    for (let y = 9; y <= 21; y += 3) R(c, 7, y, 18, 1, '#7a6a4a');
+    D(c, 11, 22, 2, '#222'); R(c, 13, 9, 1, 13, '#222');
+    D(c, 22, 19, 2, '#222'); R(c, 24, 7, 1, 13, '#222'); R(c, 13, 9, 12, 2, '#222');
+    leaf(c, 23, 4, 7, 2, 200, '#1f7a3a'); leaf(c, 23, 4, 7, 2, 140, '#2c8a45'); D(c, 21, 6, 1, '#d8322e');
+  });
+
+  icon('holly', (c) => {
+    leaf(c, 16, 22, 15, 4, 215, '#1f7a3a', '#3fae5c'); leaf(c, 16, 22, 15, 4, 325, '#2c8a45', '#52c070');
+    leaf(c, 16, 22, 11, 3, 270, '#1f6a35', '#3fae5c');
+    c.fillStyle = '#1f7a3a'; [[6, 12], [9, 8], [24, 12], [22, 8], [13, 7], [18, 7]].forEach(([x, y]) => c.fillRect(x, y, 2, 2));
+    D(c, 14, 22, 3, '#d8322e'); D(c, 19, 23, 3, '#d8322e'); D(c, 16, 26, 3, '#d8322e');
+    c.fillStyle = '#ff9a9a'; c.fillRect(13, 21, 1, 1); c.fillRect(18, 22, 1, 1); c.fillRect(15, 25, 1, 1);
+  });
+
+  icon('mistletoe', (c) => {
+    R(c, 15, 0, 2, 8, '#d8322e'); E(c, 12, 2, 3, 2, '#d8322e'); E(c, 20, 2, 3, 2, '#d8322e'); D(c, 16, 2, 1, '#a01820');
+    R(c, 15, 8, 2, 5, '#5f8a3a');
+    [[200, 7], [-20, 7], [235, 9], [-55, 9], [170, 10], [10, 10]].forEach(([ang, len], i) => leaf(c, 16, 11, len + 3, 2, ang, i % 2 ? '#6fb85f' : '#4a9a4a', '#2f6a2a'));
+    [[14, 17], [18, 17], [16, 20], [12, 21], [20, 21]].forEach(([x, y]) => { D(c, x, y, 2, '#9aa6c0'); D(c, x, y, 1, '#ffffff'); c.fillStyle = '#e8eef9'; c.fillRect(x - 1, y - 1, 1, 1); });
+  });
+
+  icon('tinsel', (c) => {
+    const cols = ['#e8e8ff', '#ffd84a', '#ff4d4d', '#4db8ff'];
+    [0, 1, 2].forEach((s) => {
+      for (let x = 0; x < 32; x++) {
+        const y = 7 + s * 8 + Math.sin(x / 3 + s) * 3;
+        D(c, x, y, 1, cols[(x + s) % cols.length]);
+        if ((x + s * 3) % 7 === 0) { c.fillStyle = '#ffffff'; c.fillRect(x, Math.round(y) - 3, 1, 1); c.fillRect(x - 1, Math.round(y) - 2, 3, 1); c.fillRect(x, Math.round(y) - 1, 1, 1); }
+      }
+    });
+    D(c, 2, 8, 2, '#ffd84a'); D(c, 30, 24, 2, '#ffd84a');
+  });
+}
+
+// ---------- ten more pictures for the bonus words
+function iconArt2(scene) {
+  const icon = (id, draw) => canvasTex(scene, 'ic_' + id, 32, 32, (c) => draw(c));
+  const star5 = (c, cx, cy, ro, ri, col) => {
+    const pts = [];
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? ri : ro, ang = -Math.PI / 2 + (i * Math.PI) / 5; pts.push([cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]); }
+    c.fillStyle = col;
+    for (let y = Math.floor(cy - ro); y <= Math.ceil(cy + ro); y++) for (let x = Math.floor(cx - ro); x <= Math.ceil(cx + ro); x++) {
+      let inside = false;
+      for (let i = 0, j = 9; i < 10; j = i++) {
+        const [xi, yi] = pts[i], [xj, yj] = pts[j];
+        if ((yi > y + 0.5) !== (yj > y + 0.5) && x + 0.5 < ((xj - xi) * (y + 0.5 - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      if (inside) c.fillRect(x, y, 1, 1);
+    }
+  };
+
+  icon('snowman', (c) => {
+    D(c, 16, 24, 7, '#9fb0d0'); D(c, 16, 24, 6, '#ffffff'); D(c, 16, 14, 5, '#9fb0d0'); D(c, 16, 14, 4, '#ffffff');
+    D(c, 16, 6, 4, '#9fb0d0'); D(c, 16, 6, 3, '#ffffff'); E(c, 14, 22, 2, 2, '#e3ecff');
+    R(c, 12, 0, 8, 3, '#222'); R(c, 10, 3, 12, 1, '#222'); R(c, 12, 2, 8, 1, '#d8322e');
+    R(c, 14, 5, 1, 1, '#222'); R(c, 18, 5, 1, 1, '#222'); R(c, 16, 7, 6, 1, '#ff8a2a'); R(c, 20, 7, 1, 1, '#d8322e');
+    R(c, 11, 10, 11, 2, '#2f9e4a'); R(c, 11, 11, 2, 4, '#2f9e4a');
+    D(c, 16, 15, 1, '#222'); D(c, 16, 20, 1, '#222'); D(c, 16, 25, 1, '#222');
+    R(c, 3, 13, 6, 1, '#6b4423'); R(c, 4, 11, 1, 3, '#6b4423'); R(c, 23, 13, 6, 1, '#6b4423'); R(c, 27, 11, 1, 3, '#6b4423');
+  });
+
+  icon('present', (c) => {
+    R(c, 4, 13, 24, 17, '#2f9e4a'); R(c, 4, 13, 3, 17, '#3fae5c'); R(c, 25, 13, 3, 17, '#1f7a3a');
+    R(c, 2, 8, 28, 6, '#3fae5c'); R(c, 2, 8, 28, 1, '#6fd08a'); R(c, 2, 13, 28, 1, '#1f7a3a');
+    R(c, 14, 8, 4, 22, '#d8322e'); R(c, 14, 8, 1, 22, '#ee6a62');
+    E(c, 11, 5, 5, 3, '#d8322e'); E(c, 21, 5, 5, 3, '#d8322e'); E(c, 11, 5, 2, 1, '#a01820'); E(c, 21, 5, 2, 1, '#a01820'); D(c, 16, 6, 2, '#a01820');
+  });
+
+  icon('star', (c) => {
+    D(c, 16, 16, 15, 'rgba(255,230,120,0.25)');
+    star5(c, 16, 17, 15, 6.5, '#a67c00'); star5(c, 16, 17, 13.5, 5.5, '#ffd84a'); star5(c, 15, 16, 8, 3.2, '#fff3a0');
+  });
+
+  icon('snowflake', (c) => {
+    c.fillStyle = '#7fb0e8';
+    for (let a = 0; a < 6; a++) {
+      const ang = (a * Math.PI) / 3;
+      for (let t = 0; t <= 14; t++) {
+        const x = 16 + Math.cos(ang) * t, y = 16 + Math.sin(ang) * t;
+        c.fillRect(Math.round(x), Math.round(y), 2, 2);
+        if (t === 6 || t === 10) for (const s of [-1, 1]) for (let u = 1; u <= 3; u++) {
+          const bx = x + Math.cos(ang + s * 0.9) * u, by = y + Math.sin(ang + s * 0.9) * u; c.fillRect(Math.round(bx), Math.round(by), 2, 2);
+        }
+      }
+    }
+    D(c, 16, 16, 2, '#eaf4ff');
+  });
+
+  icon('fireplace', (c) => {
+    R(c, 2, 4, 28, 4, '#8a6a4a'); R(c, 0, 2, 32, 3, '#a8845c');
+    for (let y = 8; y < 32; y += 4) for (let x = (y / 4) % 2 ? 0 : -3; x < 32; x += 8) { R(c, x + 2, y, 6, 3, '#a8503a'); }
+    R(c, 6, 12, 20, 20, '#2a1a14'); R(c, 4, 10, 2, 22, '#6e4a36'); R(c, 26, 10, 2, 22, '#6e4a36');
+    R(c, 8, 28, 16, 3, '#5a3a20'); R(c, 10, 26, 12, 3, '#7a5230');
+    E(c, 16, 22, 6, 6, '#ff6a1a'); E(c, 16, 23, 4, 5, '#ffa02a'); E(c, 16, 25, 2, 3, '#ffe066'); R(c, 15, 15, 2, 4, '#ff6a1a');
+    E(c, 10, 18, 2, 3, '#ff8a2a'); E(c, 22, 19, 2, 3, '#ff8a2a');
+  });
+
+  icon('candycane', (c) => {
+    const put = (x, y) => { c.fillStyle = ((x + y) >> 1) % 2 === 0 ? '#d8322e' : '#ffffff'; c.fillRect(x, y, 1, 1); };
+    for (let y = 11; y < 31; y++) for (let x = 12; x < 18; x++) put(x, y);
+    for (let y = 0; y <= 11; y++) for (let x = 12; x < 32; x++) {
+      const r = Math.hypot(x + 0.5 - 22.5, y + 0.5 - 11);
+      if (r >= 5 && r <= 11 && x + 0.5 <= 22.5 + 11) put(x, y);
+    }
+    c.fillStyle = 'rgba(255,255,255,0.4)'; for (let y = 12; y < 30; y++) c.fillRect(13, y, 1, 1);
+    leaf(c, 15, 14, 6, 2, 150, '#1f7a3a'); leaf(c, 15, 14, 6, 2, 30, '#2c8a45'); D(c, 15, 14, 2, '#d8322e');
+  });
+
+  icon('bauble', (c) => {
+    R(c, 14, 2, 4, 4, '#d4a72c'); R(c, 15, 0, 2, 3, '#a67c00');
+    D(c, 16, 19, 12, '#a01820'); D(c, 16, 19, 11, '#d8322e');
+    R(c, 6, 17, 21, 3, '#ffd84a'); R(c, 8, 21, 17, 1, '#ffd84a');
+    for (let x = 8; x < 26; x += 4) { D(c, x + 1, 26, 1, '#ffd84a'); }
+    E(c, 11, 13, 3, 4, '#ff8a80'); D(c, 10, 11, 1, '#ffffff');
+  });
+
+  icon('pudding', (c) => {
+    E(c, 16, 28, 14, 3, '#e8e8f4'); R(c, 4, 26, 24, 2, '#c9c9d8');
+    E(c, 16, 19, 11, 9, '#4a2a1a'); E(c, 13, 16, 5, 4, '#6a3f27');
+    [[10, 20], [20, 22], [16, 16], [22, 17], [12, 24]].forEach(([x, y]) => R(c, x, y, 2, 2, '#2a140c'));
+    E(c, 16, 11, 11, 4, '#ffffff'); R(c, 6, 11, 20, 3, '#ffffff'); R(c, 5, 14, 3, 4, '#ffffff'); R(c, 13, 14, 3, 6, '#ffffff'); R(c, 22, 14, 4, 5, '#ffffff'); R(c, 9, 14, 2, 3, '#e3ecff');
+    leaf(c, 16, 9, 6, 2, 215, '#1f7a3a'); leaf(c, 16, 9, 6, 2, 325, '#2c8a45');
+    D(c, 15, 8, 1, '#d8322e'); D(c, 18, 8, 1, '#d8322e'); D(c, 16, 6, 1, '#d8322e');
+  });
+
+  icon('reindeer', (c) => {
+    c.fillStyle = '#d9c9a0';
+    [[9, 9, 6], [23, 9, 6]].forEach(([x, y, h]) => { R(c, x, y - h, 2, h + 3, '#d9c9a0'); });
+    R(c, 4, 4, 2, 6, '#d9c9a0'); R(c, 6, 1, 2, 5, '#d9c9a0'); R(c, 26, 4, 2, 6, '#d9c9a0'); R(c, 24, 1, 2, 5, '#d9c9a0'); R(c, 6, 5, 4, 2, '#d9c9a0'); R(c, 22, 5, 4, 2, '#d9c9a0');
+    E(c, 7, 13, 3, 2, '#8a5a30'); E(c, 25, 13, 3, 2, '#8a5a30');
+    E(c, 16, 17, 8, 10, '#8a5a30'); R(c, 11, 12, 10, 6, '#8a5a30'); E(c, 16, 24, 5, 5, '#c89a6a');
+    R(c, 12, 15, 2, 2, '#fff6dc'); R(c, 19, 15, 2, 2, '#fff6dc'); R(c, 13, 16, 1, 1, '#222'); R(c, 20, 16, 1, 1, '#222');
+    D(c, 16, 26, 3, '#d8322e'); D(c, 15, 25, 1, '#ff9a9a'); R(c, 13, 28, 6, 1, '#6b4423');
+  });
+
+  icon('cocoa', (c) => {
+    [11, 16, 21].forEach((x, i) => { c.fillStyle = 'rgba(220,230,250,0.65)'; for (let y = 0; y < 8; y++) c.fillRect(x + Math.round(Math.sin(y / 1.5 + i) * 1.5), 1 + y, 2, 1); });
+    R(c, 5, 12, 20, 16, '#f4f4fb'); R(c, 5, 12, 3, 16, '#ffffff'); R(c, 22, 12, 3, 16, '#c9c9d8'); E(c, 15, 28, 10, 2, '#c9c9d8');
+    for (let y = 16; y < 28; y += 4) R(c, 5, y, 20, 2, '#d8322e');
+    R(c, 25, 15, 4, 2, '#f4f4fb'); R(c, 28, 15, 2, 9, '#f4f4fb'); R(c, 25, 22, 4, 2, '#f4f4fb'); R(c, 26, 17, 1, 5, 'rgba(0,0,0,0)');
+    E(c, 15, 12, 10, 2, '#6a3a1e'); E(c, 15, 12, 8, 1, '#8a5230');
+    D(c, 11, 10, 3, '#ffffff'); D(c, 17, 9, 3, '#ffffff'); D(c, 21, 11, 2, '#ffffff'); R(c, 12, 8, 1, 1, '#e3ecff');
+  });
+}
+
+// ---------- bonus round: bright Christmas morning, rooftops, sleigh, gifts ----------
+function joyArt(scene) {
+  sky(scene, 'sky_j', ['#6db8ee', '#82c4f0', '#98d0f2', '#b0dbf4', '#c8e6f5', '#e0eff2', '#f5f0e0', '#ffeec8'], false, false);
+  farTown(scene, 'far_j', '#b9c8ec', '#a3b2dc', '#fff0b0');
+  groundTile(scene, 'ground_j', '#dfe8f8', '#e9f0fc', '#cfdcf2');
+  pixels(scene, 'star', ['.....YY.....', '.....YY.....', '....YYYY....', 'YYYYYWYYYYYY', '.YYYYYYYYYY.', '..YYYYYYYY..', '...YYYYYY...', '..YYYYYYYY..', '..YYY..YYY..', '.YYY....YYY.', '.YY......YY.'], { Y: '#ffd84a', W: '#fff8c0' });
+  const gifts = [['#d8322e', '#ffd84a'], ['#1f8a4a', '#d8322e'], ['#3f7fd0', '#ffffff'], ['#a14fb0', '#ffd84a']];
+  gifts.forEach(([B, R], i) => pixels(scene, 'gift' + i, [
+    '...RRRR...', '..R.RR.R..', 'BBBBRRBBBB', 'BBBBRRBBBB', 'RRRRRRRRRR', 'BBBBRRBBBB', 'BBBBRRBBBB', 'BBBBRRBBBB', 'BBBBRRBBBB', 'dddddddddd',
+  ], { B, R, d: 'rgba(0,0,0,0.3)' }));
+  canvasTex(scene, 'sleigh', 46, 24, (c) => {
+    c.fillStyle = '#9a1f22'; c.beginPath(); c.moveTo(4, 8); c.lineTo(36, 8); c.lineTo(41, 1); c.lineTo(45, 3); c.lineTo(40, 15); c.lineTo(4, 15); c.fill();
+    c.fillStyle = '#d8322e'; c.fillRect(4, 8, 33, 4);
+    c.fillStyle = '#ffd84a'; c.fillRect(4, 13, 36, 2);
+    c.fillStyle = '#d4a72c'; c.fillRect(10, 15, 2, 6); c.fillRect(30, 15, 2, 6);
+    c.strokeStyle = '#d4a72c'; c.lineWidth = 2; c.beginPath(); c.moveTo(1, 22); c.lineTo(38, 22); c.quadraticCurveTo(46, 22, 45, 14); c.stroke();
+  });
+  canvasTex(scene, 'cloud', 80, 28, (c) => {
+    c.fillStyle = 'rgba(255,255,255,0.92)';
+    [[16, 18, 12], [30, 13, 14], [46, 17, 12], [60, 19, 9]].forEach(([x, y, r]) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); });
+    c.fillRect(12, 18, 54, 9);
+  });
+  pixels(scene, 'xtree', [
+    '.......YY.......', '......GGGG......', '.....GGRGGG.....', '....GGGGGGGG....', '...GGGBGGGGGG...', '..GGGGGGGGRGGG..', '.....GGGGGG.....', '....GGGGGBGGG...', '...GGRGGGGGGGG..',
+    '..GGGGGGGGGBGGG.', '.GGBGGGGGGGGGGGG', '......TTTT......', '......TTTT......',
+  ], { Y: '#ffd84a', G: '#1f7a3a', R: '#ff4d4d', B: '#4db8ff', T: '#6a4020' });
+  // five rooftops: chimney opening always at texture row 3 so every chimney top sits at the same height
+  const houses = [
+    { wall: '#c9453f', cx: 14, top: 26 }, { wall: '#2f9e6a', cx: 46, top: 32 }, { wall: '#e0a23a', cx: 30, top: 22 },
+    { wall: '#3f7fd0', cx: 44, top: 28 }, { wall: '#a14fb0', cx: 17, top: 30 },
+  ];
+  houses.forEach((v, i) => canvasTex(scene, 'jh' + i, 60, 72, (c) => {
+    c.fillStyle = '#8a4a34'; c.fillRect(v.cx - 5, 4, 10, v.top + 8);
+    c.fillStyle = '#b0654a'; c.fillRect(v.cx - 6, 4, 12, 3);
+    c.fillStyle = '#140a06'; c.fillRect(v.cx - 4, 2, 8, 3);
+    c.fillStyle = '#f4f8ff'; c.fillRect(0, v.top - 6, 60, 9);
+    c.fillStyle = '#cfdcf3'; c.fillRect(0, v.top + 3, 60, 2);
+    c.fillStyle = v.wall; c.fillRect(2, v.top + 5, 56, 72 - v.top - 5);
+    const cols = ['#ff4d4d', '#ffd84a', '#4dff88', '#4db8ff', '#ff7ad9'];
+    for (let x = 4; x < 58; x += 6) { c.fillStyle = cols[(x / 6 + i) % cols.length | 0]; c.fillRect(x, v.top + 7, 3, 3); }
+    for (const wx of [9, 40]) {
+      c.fillStyle = '#fff2cf'; c.fillRect(wx - 1, v.top + 14, 13, 15);
+      c.fillStyle = '#ffcf5a'; c.fillRect(wx, v.top + 15, 11, 13);
+      c.fillStyle = '#fff2cf'; c.fillRect(wx + 5, v.top + 15, 1, 13); c.fillRect(wx, v.top + 21, 11, 1);
+    }
+    c.fillStyle = '#2a140c'; c.fillRect(26, 72 - 14, 9, 14);
+    c.fillStyle = '#1f7a3a'; c.fillRect(28, 72 - 11, 5, 5); c.fillStyle = '#d8322e'; c.fillRect(30, 72 - 6, 1, 1);
+  }));
 }
 
 // open grave + weathered tombstone for round 3

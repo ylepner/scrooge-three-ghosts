@@ -6,7 +6,8 @@ import { chooseForRecall, distractors } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { h, clearUI, root } from '../ui/dom.js';
-import { showInstructions, showPause, showSummary } from '../ui/menus.js';
+import { showInstructions, showSummary } from '../ui/menus.js';
+import { pauseGame } from '../ui/pause.js';
 import { session } from '../session.js';
 import { showWordBook } from '../ui/wordbook.js';
 
@@ -88,7 +89,7 @@ export default class Future extends Phaser.Scene {
     b.addEventListener('click', () => {
       if (!this.running || this.paused) return;
       this.paused = true;
-      showPause({ onResume: () => { this.paused = false; }, onMenu: () => this.toMenu() });
+      pauseGame(this, { onResume: () => { this.paused = false; }, onMenu: () => this.toMenu() });
     });
     root().appendChild(b);
   }
@@ -311,13 +312,7 @@ export default class Future extends Phaser.Scene {
     document.querySelectorAll('[data-slot="hud"]').forEach((n) => n.remove());
     store.addScore(this.score);
     session.add('future', 'Christmas Yet to Come', this.score, this.answers);
-    const summary = () => showSummary({
-      total: session.total(), rounds: session.rounds, words: session.words(),
-      onBook: () => showWordBook({ onClose: summary }),
-      onAgain: () => { session.reset(); clearUI(); this.scene.start('Past'); },
-      onMenu: () => this.toMenu(),
-    });
-    summary();
+    clearUI(); this.scene.start('Joy');   // optional bonus round, then the game summary
   }
 
   // ---------------------------------------------------------------- loop
