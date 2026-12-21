@@ -38,6 +38,7 @@ export function installAudioUnlock() {
         silentEl.setAttribute('playsinline', '');
       }
       silentEl.play().catch(() => {});
+      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis?.speak(u); } catch (e) { /* ignore */ }
       if (ctx) {
         const b = ctx.createBuffer(1, 1, 22050);
         const src = ctx.createBufferSource();
@@ -79,25 +80,30 @@ function noise(dur, vol = 0.1, delay = 0) {
   s.start(t); s.stop(t + dur);
 }
 
-// Original quiet music-box loop in A minor: arpeggios over Am - F - C - E.
-const CH = [
-  [220, 261.63, 329.63, 440], [174.61, 220, 261.63, 349.23],
-  [196, 261.63, 329.63, 392], [164.81, 207.65, 246.94, 329.63],
-];
-let musicOn = false;
-let musicTimer = 0;
-let musicStep = 0;
-function musicTick() {
-  if (!musicOn) return;
-  const chord = CH[Math.floor(musicStep / 8) % CH.length];
-  const n = chord[[0, 1, 2, 3, 2, 1, 3, 1][musicStep % 8]];
-  tone(n, 0.5, 'triangle', 0.035);
-  if (musicStep % 8 === 0) tone(chord[0] / 2, 1.6, 'sine', 0.04);
-  musicStep += 1;
-  musicTimer = setTimeout(musicTick, 330);
+// Spoken pronunciation (browser speech synthesis, no audio files).
+function speak(text) {
+  if (muted) return;
+  try {
+    const ss = window.speechSynthesis;
+    if (!ss) return;
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const voices = ss.getVoices();
+    const v = voices.find((x) => /^en[-_]GB/i.test(x.lang)) || voices.find((x) => /^en/i.test(x.lang));
+    if (v) u.voice = v;
+    u.lang = v ? v.lang : 'en-GB';
+    u.rate = 0.85;
+    ss.speak(u);
+  } catch (e) { /* ignore */ }
 }
 
 const SOUNDS = {
+  boo: () => { tone(165, 0.55, 'sawtooth', 0.075, 88); tone(170, 0.55, 'square', 0.04, 92); tone(82, 0.6, 'sine', 0.07, 60); noise(0.12, 0.04); },
+  woo: () => { tone(240, 0.5, 'sine', 0.07, 520); tone(520, 0.6, 'sine', 0.06, 230, 0.4); tone(250, 0.9, 'triangle', 0.03, 300); },
+  step: () => { noise(0.04, 0.035); tone(95, 0.05, 'triangle', 0.04); },
+  land: () => { noise(0.07, 0.05); tone(80, 0.08, 'triangle', 0.05); },
+  whoosh: () => { noise(0.5, 0.07); tone(180, 0.5, 'sine', 0.04, 900); },
+  scream: () => { tone(1100, 0.55, 'sawtooth', 0.05, 380); tone(1650, 0.55, 'square', 0.025, 600); tone(880, 0.4, 'sine', 0.03, 300, 0.05); noise(0.15, 0.05); },
   jump: () => tone(300, 0.14, 'square', 0.05, 640),
   coin: () => { tone(988, 0.07, 'square', 0.05); tone(1480, 0.14, 'square', 0.05, 0, 0.07); },
   throw: () => tone(500, 0.16, 'triangle', 0.08, 160),
@@ -116,10 +122,11 @@ const SOUNDS = {
 export const sfx = {
   play(name) { try { SOUNDS[name]?.(); } catch (e) { /* ignore */ } },
   get muted() { return muted; },
-  toggle() { muted = !muted; if (muted) this.music(false); return muted; },
-  music(on) {
-    clearTimeout(musicTimer);
-    musicOn = on && !muted;
-    if (musicOn) musicTick();
+  toggle() {
+    muted = !muted;
+    if (muted) { try { window.speechSynthesis?.cancel(); } catch (e) { /* ignore */ } }
+    return muted;
   },
+  speak,
+  resume() { initAudio(); },
 };

@@ -8,7 +8,7 @@ import { sfx } from '../audio.js';
 import { h, clearUI, root } from '../ui/dom.js';
 import { askMeaning } from '../ui/question.js';
 import { showInstructions, showPause, showResults } from '../ui/menus.js';
-import { showWordBook } from '../ui/wordbook.js';
+import { session } from '../session.js';
 
 const FEET = GROUND_Y + 6;
 const OBSTACLES = {
@@ -38,7 +38,8 @@ export default class Past extends Phaser.Scene {
     this.gap = L1.GAP_START; this.stun = 0; this.inv = 0;
     this.coins = L1.START_COINS; this.score = 0; this.caught = 0;
     this.obstacles = []; this.pickups = []; this.shots = [];
-    this.qWords = chooseWords(L1.QUESTIONS); this.qIndex = 0; this.answers = [];
+    this.qWords = chooseWords(L1.QUESTIONS + L1.EXTRA_QUESTIONS);
+    this.lunge = null; this.lungeIdx = 0; this.caughtBusy = false; this.qIndex = 0; this.answers = [];
     this.prevBest = store.data.best;
 
     // ----- sprites -----
@@ -51,13 +52,11 @@ export default class Past extends Phaser.Scene {
     this.buildControls();
     this.buildPauseButton();
 
-    this.events.once('shutdown', () => { sfx.music(false); });
 
     showInstructions({
-      kicker: 'LEVEL 1 · THE GHOST OF CHRISTMAS PAST',
-      title: 'Run, Scrooge!',
-      text: 'The ghost is right behind you. <b>Jump</b> over crates, grab <b>coins</b>, and <b>throw a coin</b> to slow the ghost. Answer the word questions to push it back.',
-      onGo: () => { this.running = true; sfx.music(true); },
+      kicker: 'ROUND 1',
+      title: 'The Chase',
+      onGo: () => { this.running = true; },
     });
   }
 
@@ -128,6 +127,7 @@ export default class Past extends Phaser.Scene {
     if (!this.running || this.paused) return;
     this.press(this.btnThrow);
     if (this.coins <= 0) { sfx.play('soft'); pop(this, PLAYER_X, this.py - 60, 'No coins!', '#ffb0b0'); return; }
+    if (this.lunge) { sfx.play('soft'); pop(this, PLAYER_X, this.py - 60, 'Too fast!', '#ffb0b0'); return; }
     if (this.gap > L1.THROW_RANGE) { sfx.play('soft'); pop(this, PLAYER_X, this.py - 60, 'Too far!', '#c8d0ff'); return; }
     this.coins -= 1; this.addScore(L1.SCORE_THROW);
     store.coin('spend');
@@ -174,28 +174,42 @@ export default class Past extends Phaser.Scene {
     if (this.gap <= L1.CAUGHT_GAP) this.onCaught();
   }
 
-  onCaught() {
-    this.caught += 1; this.inv = 2.0;
-    this.addScore(L1.SCORE_CAUGHT);
-    this.gap = L1.CAUGHT_RESET;
+  startLunge() {
+    this.lunge = { t: 0 }; this.lungeIdx += 1; this.inv = 0;
     sfx.play('ghost');
-    this.cameras.main.flash(250, 160, 190, 255);
-    const t = txt(this, 180, 250, 'The ghost almost had you!\nKeep running!', 17, '#c8e0ff', { ox: 0.5, oy: 0.5, align: 'center' }).setDepth(90);
-    this.tweens.add({ targets: t, alpha: 0, delay: 1200, duration: 500, onComplete: () => t.destroy() });
+    this.cameras.main.flash(200, 120, 160, 255);
+    const t = txt(this, 180, 240, 'The ghost is lunging!', 19, '#ff9a9a', { ox: 0.5, oy: 0.5 }).setDepth(90);
+    this.tweens.add({ targets: t, alpha: 0, y: 224, delay: 900, duration: 500, onComplete: () => t.destroy() });
   }
 
-  async askQuestion() {
-    const word = this.qWords[this.qIndex++];
-    this.paused = true;
-    const { correct } = await askMeaning(word);
-    this.answers.push({ form: word.form, correct });
-    if (correct) {
-      this.addScore(L1.SCORE_CORRECT);
-      this.gap = Math.min(L1.GAP_MAX, this.gap + L1.GAP_CORRECT);
-      pop(this, PLAYER_X, this.py - 70, `+${L1.SCORE_CORRECT}`, '#9be29b');
-      this.cameras.main.flash(200, 255, 235, 160);
+  // The ghost has Scrooge: the chase stops and a word question decides how far he gets pushed back.
+  onCaught() {
+    if (this.caughtBusy) return;
+    this.caughtBusy = true; this.lunge = null; this.caught += 1;
+    sfx.play('boo');
+    this.cameras.main.flash(250, 160, 190, 255);
+    const word = this.qWords[this.qIndex];
+    if (!word) {                           // no words left: the old gentle penalty
+      this.addScore(L1.SCORE_CAUGHT); this.gap = L1.CAUGHT_RESET; this.inv = 2.0; this.caughtBusy = false;
+      return;
     }
-    this.paused = false;
+    this.qIndex += 1; this.paused = true;
+    const t = txt(this, 180, 250, 'Got you!', 26, '#c8e0ff', { ox: 0.5, oy: 0.5 }).setDepth(90);
+    this.time.delayedCall(650, async () => {
+      t.destroy();
+      const { correct } = await askMeaning(word, { label: 'THE GHOST CAUGHT YOU! WHAT DOES THIS WORD MEAN?' });
+      this.answers.push({ form: word.form, correct });
+      if (correct) {
+        this.addScore(L1.SCORE_CORRECT);
+        this.gap = L1.AFTER_RIGHT;
+        pop(this, PLAYER_X, this.py - 70, `+${L1.SCORE_CORRECT}`, '#9be29b');
+        this.cameras.main.flash(200, 255, 235, 160);
+      } else {
+        this.gap = L1.AFTER_WRONG;
+      }
+      this.inv = 2.2; this.stun = 0;
+      this.paused = false; this.caughtBusy = false;
+    });
   }
 
   finish() {
@@ -212,13 +226,12 @@ export default class Past extends Phaser.Scene {
   showEnd() {
     document.querySelectorAll('[data-slot="hud"]').forEach((n) => n.remove());
     store.addScore(this.score);
+    session.add('past', 'Christmas Past', this.score, this.answers, this.coins);
     const again = () => { clearUI(); this.scene.restart(); };
     const menu = () => this.toMenu();
     const results = () => showResults({
-      title: 'Christmas Past', score: this.score, best: this.prevBest, words: this.answers,
-      onAgain: again, onMenu: menu,
+      title: 'Christmas Past', score: this.score, best: this.prevBest,       onAgain: again, onMenu: menu,
       onNext: () => { clearUI(); this.scene.start('Present'); }, nextLabel: 'NEXT: WORD RAIN',
-      onBook: () => showWordBook({ onClose: results }),
     });
     results();
   }
@@ -237,7 +250,7 @@ export default class Past extends Phaser.Scene {
     // player physics
     this.vy += L1.GRAVITY * dt;
     this.py += this.vy * dt;
-    if (this.py >= FEET) { this.py = FEET; this.vy = 0; this.onGround = true; }
+    if (this.py >= FEET) { if (!this.onGround) sfx.play('land'); this.py = FEET; this.vy = 0; this.onGround = true; }
 
     // spawn
     if (this.dist >= this.nextSpawn) { this.spawnPattern(); this.nextSpawn = this.dist + rand(260, 400); }
@@ -263,9 +276,10 @@ export default class Past extends Phaser.Scene {
     });
 
     // ghost
-    if (this.stun > 0) { this.stun -= dt; this.gap += 16 * dt; } else { this.gap -= L1.GAP_CLOSING * dt; }
+    if (this.lunge) { this.lunge.t += dt; this.stun = 0; this.gap = Math.max(L1.CAUGHT_GAP - 2, this.gap - L1.LUNGE_RATE * dt); }
+    else if (this.stun > 0) { this.stun -= dt; this.gap += 16 * dt; } else { this.gap -= L1.GAP_CLOSING * dt; }
     this.gap = Math.min(this.gap, L1.GAP_MAX);
-    if (this.gap <= L1.CAUGHT_GAP && this.inv <= 0) this.onCaught();
+    if (this.gap <= L1.CAUGHT_GAP && (this.inv <= 0 || this.lunge)) this.onCaught();
 
     // thrown coins
     const gx = PLAYER_X - this.gap;
@@ -280,7 +294,7 @@ export default class Past extends Phaser.Scene {
     });
 
     // questions + end
-    if (this.qIndex < this.qWords.length && this.runT / L1.RUN_SECONDS >= L1.QUESTION_AT[this.qIndex]) this.askQuestion();
+    if (!this.lunge && this.lungeIdx < L1.QUESTION_AT.length && this.runT / L1.RUN_SECONDS >= L1.QUESTION_AT[this.lungeIdx]) this.startLunge();
     if (this.runT >= L1.RUN_SECONDS) this.finish();
   }
 

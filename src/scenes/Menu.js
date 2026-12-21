@@ -6,6 +6,7 @@ import { showMenu } from '../ui/menus.js';
 import { showWordBook } from '../ui/wordbook.js';
 import { clearUI } from '../ui/dom.js';
 import { sfx } from '../audio.js';
+import { session } from '../session.js';
 
 export default class Menu extends Phaser.Scene {
   constructor() { super('Menu'); }
@@ -19,15 +20,14 @@ export default class Menu extends Phaser.Scene {
     this.ghost = this.add.sprite(32, GROUND_Y - 30, 'gp0').setOrigin(0.5, 1).setScale(3).setDepth(9).setAlpha(0.85);
     this.add.image(36, GROUND_Y - 80, 'glowBlue').setScale(3).setAlpha(0.5).setDepth(8).setBlendMode(1);
     this.t = 0;
-    sfx.music(false);
 
     const goBook = () => {
       showWordBook({ onClose: () => this.openMenu() });
     };
     this.openMenu = () => showMenu({
-      onPlay: () => { clearUI(); sfx.music(true); this.scene.start('Past'); },
+      onPlay: () => { session.reset(); clearUI(); this.scene.start('Past'); },
       onBook: goBook,
-      onLevel: (key) => { clearUI(); sfx.music(true); this.scene.start(key); },
+      onLevel: (key) => { session.reset(); clearUI(); this.scene.start(key); },
     });
     this.openMenu();
   }

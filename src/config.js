@@ -7,8 +7,12 @@ export const PLAYER_X = 112;
 export const L1 = {
   RUN_SECONDS: 52,       // running time, question time not counted
   SCROLL: 150,           // px/s the world scrolls
-  QUESTIONS: 5,
-  QUESTION_AT: [0.1, 0.28, 0.46, 0.64, 0.82], // share of the run when each question appears
+  QUESTIONS: 5,          // scripted lunges (the ghost always catches Scrooge)
+  EXTRA_QUESTIONS: 3,    // extra words in case the ghost catches him by itself
+  QUESTION_AT: [0.1, 0.28, 0.46, 0.64, 0.82], // share of the run when each lunge starts
+  LUNGE_RATE: 85,        // px/s the ghost closes in during a lunge (coins cannot stop it)
+  AFTER_RIGHT: 125,      // gap after a right answer (pushed well back)
+  AFTER_WRONG: 88,       // gap after a wrong answer (no punishment, only less room)
   START_COINS: 3,
   GAP_START: 115,
   GAP_MAX: 150,
@@ -29,11 +33,12 @@ export const L3 = {
   QUESTIONS: 10,
   OPTIONS: [3, 3, 3, 4, 4, 4, 4, 4, 4, 4],       // answer choices per question
   TIME: [9, 9, 8, 7, 7, 6.5, 6, 5.5, 5, 5],      // seconds per question
-  THREAT_START: 0.35,
-  THREAT_RIGHT: -0.13, THREAT_WRONG: 0.17, THREAT_CREEP: 0.04, // creep: extra closing over a whole question
+  THREAT_START: 0.4,
+  THREAT_RIGHT: -0.12, THREAT_WRONG: 0.2, THREAT_CREEP: 0.13, // creep: extra closing over a whole question
   CAUGHT_RESET: 0.5,
   PAUSE: 1.5,            // pause after each answer so the hint can be read
   SCORE_RIGHT: 30, SCORE_FAST: 10, SCORE_CAUGHT: -10, SCORE_FINISH: 50,
+  DEMO_GOLD: 30,         // purse when round 3 is played on its own
 };
 
 // Level 2: Word Rain
@@ -46,10 +51,11 @@ export const L2 = {
   SPEED_MAX: 125,
   WORDS_EARLY: 3,        // falling words per challenge (first half)
   WORDS_LATE: 4,
-  READ_BASE: 2.2,        // seconds to read the meaning before words fall
-  READ_PER_CHAR: 0.035,  // plus a little more for longer meanings
+  READ_BASE: 1.0,        // seconds to read the meaning before words fall
+  READ_PER_CHAR: 0.022,  // plus a little more for longer meanings
   STAGGER: 0.45,         // seconds between words of the same challenge
   MOVE: 210,             // px/s with keys / buttons
   DRAG: 460,             // px/s when following a finger
   SCORE_RIGHT: 20, SCORE_WRONG: -5, SCORE_FINISH: 50,
+  GOLD_PER_RIGHT: 5,     // money earned for every correct word
 };

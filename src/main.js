@@ -5,10 +5,11 @@ import Menu from './scenes/Menu.js';
 import Past from './scenes/Past.js';
 import Present from './scenes/Present.js';
 import Future from './scenes/Future.js';
-import { installAudioUnlock } from './audio.js';
+import { installAudioUnlock, sfx } from './audio.js';
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 installAudioUnlock();
+window.__sfx = sfx; // debug hook
 
 window.__game = new Phaser.Game({
   type: location.search.includes('canvas') ? Phaser.CANVAS : Phaser.AUTO,

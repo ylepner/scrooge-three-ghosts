@@ -25,3 +25,21 @@ export function pop(scene, x, y, str, color = '#ffe27a') {
 }
 
 export { sfx };
+
+// Comic-style speech bubble whose tail tip sits at (x, y). Destroys itself after `ms`.
+export function bubble(scene, x, y, str, ms = 2200, o = {}) {
+  const t = txt(scene, 0, 0, str, o.size ?? 12, o.color ?? '#2b1a12', { st: 0, w: o.w ?? 170, align: 'center', ox: 0.5, oy: 0.5 });
+  const w = t.width + 18, h = t.height + 14;
+  const cx = Math.max(w / 2 + 4, Math.min(356 - w / 2, x));
+  const tail = Math.max(-(w / 2 - 12), Math.min(w / 2 - 12, x - cx));
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.3); g.fillRoundedRect(-w / 2 + 2, -h - 10 + 3, w, h, 9);
+  g.fillStyle(o.fill ?? 0xfff6dc, 1); g.fillRoundedRect(-w / 2, -h - 10, w, h, 9);
+  g.lineStyle(2, o.stroke ?? 0xd4a72c, 1); g.strokeRoundedRect(-w / 2, -h - 10, w, h, 9);
+  g.fillStyle(o.fill ?? 0xfff6dc, 1); g.fillTriangle(tail - 6, -11, tail + 6, -11, tail, 0);
+  t.setPosition(0, -10 - h / 2);
+  const c = scene.add.container(cx, y, [g, t]).setDepth(110).setAlpha(0);
+  scene.tweens.add({ targets: c, alpha: 1, duration: 150 });
+  scene.tweens.add({ targets: c, alpha: 0, delay: ms, duration: 250, onComplete: () => c.destroy() });
+  return c;
+}

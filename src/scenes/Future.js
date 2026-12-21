@@ -1,18 +1,23 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop } from '../ui.js';
+import { setupCam, txt, pop, bubble } from '../ui.js';
 import { buildWorld } from '../world.js';
 import { GROUND_Y, L3 } from '../config.js';
 import { chooseForRecall, distractors } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { h, clearUI, root } from '../ui/dom.js';
-import { showInstructions, showPause, showResults } from '../ui/menus.js';
+import { showInstructions, showPause, showSummary } from '../ui/menus.js';
+import { session } from '../session.js';
 import { showWordBook } from '../ui/wordbook.js';
 
 const FEET = GROUND_Y + 6;
-const SCROOGE_X = 64;
-const GHOST_FAR = 400;
-const GHOST_NEAR = 118;
+const SCROOGE_X = 180;
+const GHOST_FAR = 200;   // distance from Scrooge when the ghost is far away
+const GHOST_NEAR = 54;   // ...and when it is right next to him
+const GRAVE_X = 78;       // the open grave on the left
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const SCREAMS = ['Aaah!', 'Noooo!', 'Help!', 'Aaaaah!', 'Let go!'];
 const shuffle = (a) => [...a].sort(() => Math.random() - 0.5);
 
 export default class Future extends Phaser.Scene {
@@ -27,15 +32,23 @@ export default class Future extends Phaser.Scene {
     // ----- state -----
     this.running = false; this.paused = false;
     this.words = chooseForRecall(L3.QUESTIONS); this.idx = -1;
-    this.threat = L3.THREAT_START; this.shownThreat = this.threat;
+    this.threat = L3.THREAT_START; this.shownThreat = -0.3;   // the ghost glides in from the right
+    this.side = 1; this.sw = null; this.gr = null; this.hurtT = 0;
+    this.act = null; this.graveUp = false; this.trembling = false; this.scareT = 2.5; this.lastKind = '';
+    this.gold = session.goldTotal() || L3.DEMO_GOLD;
     this.score = 0; this.answers = []; this.caught = 0;
-    this.phase = 'wait'; this.timer = 0.8; this.total = 1; this.cur = null; this.opts = [];
+    this.phase = 'talk'; this.timer = 0.8; this.total = 1; this.cur = null; this.opts = [];
     this.prevBest = store.data.best;
 
     // ----- sprites -----
     this.aura = this.add.image(0, 0, 'glowBlue').setScale(7).setAlpha(0.1).setDepth(7).setBlendMode(1);
     this.ghost = this.add.sprite(GHOST_FAR, FEET + 4, 'gf0').setOrigin(0.5, 1).setScale(5.2).setDepth(9);
     this.player = this.add.sprite(SCROOGE_X, FEET + 2, 'sc1').setOrigin(0.5, 1).setScale(3).setDepth(10);
+    // open grave with a tombstone (it appears during the opening scene)
+    this.tomb = this.add.image(44, FEET + 2, 'tomb').setOrigin(0.5, 1).setScale(2.2).setDepth(5).setAlpha(0);
+    this.tombText = txt(this, 44, FEET - 50, 'R.I.P.\nEBENEZER\nSCROOGE', 7, '#2a2e40', { ox: 0.5, oy: 0.5, st: 0, align: 'center' }).setDepth(6).setAlpha(0);
+    this.hole = this.add.image(GRAVE_X, FEET + 10, 'hole').setScale(1.15).setDepth(5).setAlpha(0);
+    this.holeGlow = this.add.image(GRAVE_X, FEET + 4, 'glow').setScale(4.5).setAlpha(0).setDepth(5).setTint(0x66ffaa).setBlendMode(1);
     this.fogs = [];
     for (let i = 0; i < 7; i++) {
       const f = this.add.image(Phaser.Math.Between(0, 400), FEET - Phaser.Math.Between(-5, 40), 'fog')
@@ -47,18 +60,18 @@ export default class Future extends Phaser.Scene {
     this.buildPauseButton();
     this.keys = this.input.keyboard;
     for (let n = 1; n <= 4; n++) this.keys.on(`keydown-${['ONE', 'TWO', 'THREE', 'FOUR'][n - 1]}`, () => this.choose(n - 1));
-    this.events.once('shutdown', () => { sfx.music(false); });
 
     showInstructions({
-      kicker: 'LEVEL 3 · THE GHOST OF CHRISTMAS YET TO COME',
+      kicker: 'ROUND 3',
       title: 'Memory Rush',
-      text: 'This silent ghost does not take coins. Read the meaning and <b>tap the right word</b> before time runs out. Right answers push it back. Take your time to breathe, it will not hurt you.',
-      onGo: () => { this.running = true; sfx.music(true); sfx.play('rumble'); },
+      onGo: () => { this.running = true; sfx.play('rumble'); this.talk(); },
     });
   }
 
   buildHud() {
     this.scoreText = txt(this, 12, 8, 'SCORE 0', 16, '#c8d6ff', { stroke: '#02030a' }).setDepth(50);
+    this.add.image(160, 17, 'coin').setScale(1.8).setDepth(50);
+    this.goldText = txt(this, 172, 8, 'x 0', 16, '#ffe27a', { stroke: '#02030a' }).setDepth(50);
     this.countText = txt(this, 12, 30, '', 12, '#9fb0d8', { stroke: '#02030a', st: 2 }).setDepth(50);
     this.panel = this.add.graphics().setDepth(48).setAlpha(0);
     this.panel.fillStyle(0x000000, 0.35); this.panel.fillRoundedRect(14, 62, 332, 70, 10);
@@ -82,10 +95,98 @@ export default class Future extends Phaser.Scene {
 
   toMenu() { clearUI(); this.scene.start('Menu'); }
 
+  // ---------------------------------------------------------------- opening scene
+  // The ghost appears, Scrooge panics and hands over all his money. It changes nothing.
+  talk() {
+    const wait = (ms) => new Promise((res) => this.time.delayedCall(ms, res));
+    const say = (fn, ms) => { fn(); return wait(ms + 350); };
+    const scrooge = (text, ms) => say(() => bubble(this, SCROOGE_X + 6, FEET - 70, text, ms, { w: 190 }), ms);
+    const ghost = (text, ms) => say(() => bubble(this, this.ghost.x - 10, FEET - 128, text, ms, { w: 190, fill: 0x1a1a2a, stroke: 0x7a8ab8, color: '#dfe6ff' }), ms);
+    (async () => {
+      this.cameras.main.shake(400, 0.003);
+      await wait(1700);                                              // the ghost glides in
+      this.trembling = true;                                         // Scrooge shakes from now on
+      await scrooge('W-what is that?! I am so afraid!', 2300);
+      await this.riseGrave();                                        // an open grave opens on the left
+      await scrooge('I can give you all my money!', 2200);
+      await ghost('Give it!', 1400);
+      await this.giveGold();
+      await ghost('It did not help.', 2300);
+      this.shout();                                                  // and the hunt begins
+      this.phase = 'wait'; this.timer = 0.9; this.scareT = 3.5;
+    })();
+  }
+
+  // the grave opens: tombstone rises, dark pit with a sickly green glow
+  riseGrave() {
+    return new Promise((res) => {
+      sfx.play('rumble'); this.cameras.main.shake(1000, 0.005);
+      this.graveUp = true;
+      this.hole.setScale(0.3, 1.15);
+      this.tweens.add({ targets: this.hole, alpha: 1, scaleX: 1.15, duration: 1000 });
+      this.tomb.y = FEET + 44;
+      this.tweens.add({ targets: this.tomb, alpha: 1, y: FEET + 2, duration: 1100, ease: 'Back.easeOut' });
+      this.tweens.add({ targets: this.tombText, alpha: 1, duration: 600, delay: 900 });
+      this.tweens.add({ targets: this.holeGlow, alpha: 0.35, duration: 1400 });
+      this.time.delayedCall(1900, () => { this.graveReady = true; res(); });
+    });
+  }
+
+  // every coin flies to the ghost and the purse runs down to zero
+  giveGold() {
+    return new Promise((res) => {
+      const total = this.gold, n = 8, chunk = Math.ceil(total / n);
+      for (let i = 0; i < n; i++) {
+        const c = this.add.image(SCROOGE_X + 14, FEET - 34, 'coin').setScale(1.8).setDepth(30);
+        const tx = this.ghost.x - 14 + Phaser.Math.Between(-10, 10);
+        this.tweens.add({ targets: c, x: tx, duration: 900, delay: i * 200, ease: 'Sine.easeInOut' });
+        this.tweens.add({ targets: c, y: FEET - 96, duration: 450, delay: i * 200, ease: 'Sine.easeOut', yoyo: true,
+          onComplete: () => {
+            this.gold = Math.max(0, this.gold - chunk); sfx.play('coin');
+            this.sparks(tx, FEET - 70, 3); c.destroy();
+          } });
+      }
+      this.time.delayedCall(n * 200 + 1100, () => { this.gold = 0; res(); });
+    });
+  }
+
+  // ---------------------------------------------------------------- scares
+  // BOO! / WOOO! at the ghost, Scrooge flinches
+  shout() {
+    const woo = Math.random() < 0.5;
+    sfx.play(woo ? 'woo' : 'boo');
+    const x = Phaser.Math.Clamp(this.ghost.x, 70, 290), y = Math.max(150, this.ghost.y - 128);
+    const t = txt(this, x, y, woo ? 'WOOOOO!' : 'BOO!', woo ? 24 : 32, '#dfe6ff', { ox: 0.5, oy: 0.5, stroke: '#000010', st: 5 }).setDepth(95);
+    this.tweens.add({ targets: t, scale: 1.35, duration: 220, yoyo: true });
+    this.tweens.add({ targets: t, alpha: 0, y: y - 18, delay: 700, duration: 500, onComplete: () => t.destroy() });
+    this.hurtT = Math.max(this.hurtT, 0.5);
+    this.cameras.main.shake(220, 0.004);
+    if (Math.random() < 0.6) bubble(this, SCROOGE_X, FEET - 78, pick(['Eek!', 'Aah!', 'Oh no!', 'Don\'t!']), 900, { w: 90, size: 14 });
+  }
+
+  // an unexpected appearance from somewhere new
+  doScare() {
+    const kinds = this.graveUp ? ['teleport', 'drop', 'grave', 'teleport', 'swoop'] : ['teleport', 'drop', 'swoop'];
+    let kind = pick(kinds);
+    if (kind === this.lastKind) kind = pick(kinds);
+    this.lastKind = kind;
+    if (kind === 'swoop') { this.sw = { t: 0, dur: 0.8, from: this.side, shout: true }; sfx.play('whoosh'); return; }
+    this.act = { kind, t: 0, dur: kind === 'grave' ? 2.1 : 1.0, toSide: Math.random() < 0.5 ? -1 : 1, moved: false, fired: false };
+  }
+
+  sparks(x, y, n = 6) {
+    for (let i = 0; i < n; i++) {
+      const s = this.add.image(x, y, 'spark').setScale(1.6).setDepth(70).setTint(0x9fb0ff);
+      this.tweens.add({ targets: s, x: x + Phaser.Math.Between(-25, 25), y: y + Phaser.Math.Between(-25, 15), alpha: 0, duration: 450, onComplete: () => s.destroy() });
+    }
+  }
+
   // ---------------------------------------------------------------- questions
   nextQuestion() {
     this.idx += 1;
     if (this.idx >= this.words.length) return this.finish();
+    // the ghost often flies over Scrooge to the other side
+    if (this.idx > 0 && !this.sw && !this.gr && Math.random() < 0.8) { this.sw = { t: 0, dur: 0.95, from: this.side }; sfx.play('whoosh'); }
     const entry = this.words[this.idx];
     const n = L3.OPTIONS[this.idx];
     const list = shuffle([entry, ...distractors(entry, n - 1, true)]);
@@ -123,6 +224,7 @@ export default class Future extends Phaser.Scene {
     if (!this.running || this.paused || this.phase !== 'ask') return;
     const o = this.opts[i];
     if (!o) return;
+    sfx.play('click');
     this.resolve(o.ok, o);
   }
 
@@ -150,12 +252,29 @@ export default class Future extends Phaser.Scene {
       this.cameras.main.flash(160, 190, 210, 255);
     } else {
       this.threat += L3.THREAT_WRONG;
-      sfx.play('soft'); sfx.play('rumble');
-      this.cameras.main.shake(160, 0.004);
+      sfx.play('soft');
+      this.grab();
       this.banner(picked ? 'Not quite. Good effort!' : "Time's up. Good effort!", '#ffe0a0');
       this.hint(entry);
+
     }
     if (this.threat >= 1) this.onCaught();
+  }
+
+  // the ghost dashes in from its side and grabs Scrooge, who screams
+  grab() {
+    if (this.sw) { this.side = -this.sw.from; this.sw = null; }
+    if (this.act) { this.act = null; this.ghost.setCrop(); this.ghost.setAlpha(1); }
+    this.gr = { t: 0, dur: 0.9, hit: false };
+    sfx.play('whoosh'); sfx.play('boo');
+  }
+
+  scare() {
+    this.hurtT = 0.7;
+    sfx.play('scream');
+    this.cameras.main.shake(260, 0.006);
+    this.cameras.main.flash(180, 30, 30, 90);
+    bubble(this, SCROOGE_X, FEET - 78, Phaser.Utils.Array.GetRandom(SCREAMS), 1100, { w: 110, size: 14 });
   }
 
   hint(entry) {
@@ -191,13 +310,14 @@ export default class Future extends Phaser.Scene {
   showEnd() {
     document.querySelectorAll('[data-slot="hud"]').forEach((n) => n.remove());
     store.addScore(this.score);
-    const again = () => { clearUI(); this.scene.restart(); };
-    const results = () => showResults({
-      title: 'Christmas Yet to Come', score: this.score, best: this.prevBest, words: this.answers,
-      onAgain: again, onMenu: () => this.toMenu(),
-      onBook: () => showWordBook({ onClose: results }),
+    session.add('future', 'Christmas Yet to Come', this.score, this.answers);
+    const summary = () => showSummary({
+      total: session.total(), rounds: session.rounds, words: session.words(),
+      onBook: () => showWordBook({ onClose: summary }),
+      onAgain: () => { session.reset(); clearUI(); this.scene.start('Past'); },
+      onMenu: () => this.toMenu(),
     });
-    results();
+    summary();
   }
 
   // ---------------------------------------------------------------- loop
@@ -211,6 +331,7 @@ export default class Future extends Phaser.Scene {
         this.timer -= dt; if (this.timer <= 0) this.nextQuestion();
       } else if (this.phase === 'ask') {
         this.timer -= dt;
+        if (!this.act && !this.sw && !this.gr && this.timer > 1.2) { this.scareT -= dt; if (this.scareT <= 0) { this.doScare(); this.scareT = rand(2.2, 3.8); } }
         this.threat += (L3.THREAT_CREEP / this.total) * dt;      // the ghost drifts closer while you think
         if (this.timer <= 0) this.resolve(false, null);
         if (this.timer < 2 && Math.floor(this.timer * 2) !== Math.floor((this.timer + dt) * 2)) sfx.play('tick');
@@ -230,20 +351,74 @@ export default class Future extends Phaser.Scene {
     this.timeBar.width = Math.max(1, 312 * frac);
     this.timeBar.fillColor = frac > 0.5 ? 0x9fb0ff : frac > 0.25 ? 0xffc46a : 0xff6a6a;
 
-    // ghost glides toward Scrooge as the threat grows
+    // the ghost's distance from Scrooge follows the threat; it can fly over to the other side and grab
     this.threat = Phaser.Math.Clamp(this.threat, 0, 1);
-    this.shownThreat += (this.threat - this.shownThreat) * Math.min(1, dt * 3);
-    const gx = Phaser.Math.Linear(GHOST_FAR, GHOST_NEAR, this.shownThreat);
-    this.ghost.setTexture('gf' + (Math.floor(time / 380) % 2));
-    this.ghost.x = gx;
-    this.ghost.y = FEET + 4 + Math.sin(time / 700) * 3;
-    this.aura.setPosition(gx - 6, this.ghost.y - 70).setAlpha(0.05 + this.shownThreat * 0.18);
+    this.shownThreat += (this.threat - this.shownThreat) * Math.min(1, dt * 3.5);
+    const dist = Phaser.Math.Linear(GHOST_FAR, GHOST_NEAR, this.shownThreat);
+    let gx = SCROOGE_X + this.side * dist;
+    let gy = FEET + 4 + Math.sin(time / 700) * 3;
+    let face = this.side;
+    if (this.sw) {
+      this.sw.t += dt;
+      const p = Math.min(1, this.sw.t / this.sw.dur), e = p * p * (3 - 2 * p);
+      gx = Phaser.Math.Linear(SCROOGE_X + this.sw.from * dist, SCROOGE_X - this.sw.from * dist, e);
+      gy -= Math.sin(Math.PI * p) * 95;
+      face = p < 0.5 ? this.sw.from : -this.sw.from;
+      if (p >= 1) { this.side = -this.sw.from; if (this.sw.shout) this.shout(); this.sw = null; }
+    }
+    if (this.gr) {
+      this.gr.t += dt;
+      const p = this.gr.t / this.gr.dur;
+      const reach = p < 0.4 ? p / 0.4 : Math.max(0, 1 - (p - 0.4) / 0.6);
+      gx = Phaser.Math.Linear(gx, SCROOGE_X + this.side * 34, reach);
+      if (!this.gr.hit && p >= 0.4) { this.gr.hit = true; this.scare(); }
+      if (p >= 1) this.gr = null;
+    }
+    let alpha = 1;
+    if (this.act) {
+      const ac = this.act; ac.t += dt;
+      const p = Math.min(1, ac.t / ac.dur);
+      if (ac.kind === 'teleport') {
+        if (p < 0.3) alpha = 1 - p / 0.3;
+        else {
+          if (!ac.moved) { ac.moved = true; this.side = ac.toSide; }
+          gx = SCROOGE_X + this.side * dist; face = this.side; alpha = Math.min(1, (p - 0.3) / 0.2);
+          if (!ac.fired && p >= 0.55) { ac.fired = true; this.shout(); }
+        }
+      } else if (ac.kind === 'drop') {
+        if (!ac.moved) { ac.moved = true; this.side = ac.toSide; sfx.play('whoosh'); }
+        gx = SCROOGE_X + this.side * dist; face = this.side;
+        const q = Math.min(1, p / 0.5);
+        gy = Phaser.Math.Linear(-170, gy, q * q);
+        if (!ac.fired && p >= 0.5) { ac.fired = true; this.shout(); }
+      } else if (ac.kind === 'grave') {
+        const pr = Math.min(1, p / 0.55);
+        if (!ac.moved) { ac.moved = true; sfx.play('rumble'); this.cameras.main.shake(500, 0.004); }
+        face = -1;
+        if (pr < 1) {
+          this.ghost.setCrop(0, 0, this.ghost.width, Math.max(1, this.ghost.height * pr));
+          gx = GRAVE_X; gy = FEET + 8 + this.ghost.displayHeight * (1 - pr);
+        } else {
+          if (!ac.fired) { ac.fired = true; this.ghost.setCrop(); this.side = -1; this.shout(); }
+          gx = Phaser.Math.Linear(GRAVE_X, SCROOGE_X - dist, (p - 0.55) / 0.45);
+        }
+      }
+      if (p >= 1) { this.act = null; this.ghost.setCrop(); }
+    }
+    this.ghost.setTexture('gf' + (Math.floor(time / 380) % 2)).setFlipX(face < 0).setAlpha(alpha);
+    this.ghost.x = gx; this.ghost.y = gy;
+    this.aura.setPosition(gx - face * 6, gy - 70).setAlpha((0.05 + this.shownThreat * 0.18) * alpha);
     this.dark.setAlpha(0.18 + this.shownThreat * 0.3);
+    if (this.graveReady) this.holeGlow.setAlpha(0.3 + Math.sin(time / 260) * 0.08);
 
-    // Scrooge trembles when the ghost is near
-    const shake = this.shownThreat > 0.6 ? Math.sin(time / 35) * (this.shownThreat - 0.55) * 4 : 0;
+    // Scrooge trembles when the ghost is near, faces it, and jumps back when grabbed
+    if (this.hurtT > 0) this.hurtT -= dt;
+    const shake = this.hurtT > 0 ? Math.sin(time / 25) * 3 : (this.shownThreat > 0.6 ? Math.sin(time / 35) * (this.shownThreat - 0.55) * 4 : 0) + (this.trembling ? Math.sin(time / 28) * 1.3 : 0);
     this.player.x = SCROOGE_X + shake;
-    this.player.setTexture(this.phase === 'between' && !this.answers[this.answers.length - 1]?.correct ? 'sc_h' : 'sc1');
+    this.player.y = FEET + 2 - (this.hurtT > 0 ? Math.abs(Math.sin(this.hurtT * 9)) * 14 : 0);
+    this.player.setFlipX(face < 0);
+    this.player.setTexture(this.hurtT > 0 || (this.phase === 'between' && !this.answers[this.answers.length - 1]?.correct) ? 'sc_h' : 'sc1');
     this.scoreText.setText('SCORE ' + this.score);
+    this.goldText.setText('x ' + this.gold);
   }
 }

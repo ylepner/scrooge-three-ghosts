@@ -9,8 +9,11 @@ export function showMenu({ onPlay, onBook, onLevel }) {
   const box = h('div', 'buttons');
   box.appendChild(btn('PLAY', '', onPlay));
   box.appendChild(btn('MY WORD BOOK', 'green', onBook));
+  // TEST shortcuts: jump straight into one round
+  const test = h('div', 'row');
+  [['ROUND 1', 'Past'], ['ROUND 2', 'Present'], ['ROUND 3', 'Future']].forEach(([label, key]) => test.appendChild(btn(label, 'green', () => onLevel(key))));
+  box.appendChild(test);
   const row = h('div', 'row');
-  row.appendChild(btn('LEVELS', 'ghost', () => showLevels(onLevel)));
   row.appendChild(btn('HOW TO', 'ghost', () => showHow()));
   const snd = btn('', 'ghost', () => { sfx.toggle(); store.setMuted(sfx.muted); label(); });
   const label = () => { snd.textContent = sfx.muted ? 'SOUND OFF' : 'SOUND ON'; };
@@ -48,7 +51,7 @@ export function showHow() {
 export function showInstructions({ kicker, title, text, onGo }) {
   const c = h('div', 'card');
   c.innerHTML = `<div class="q-label">${esc(kicker)}</div><h2>${esc(title)}</h2>
-    <div class="ornament">&#10043; &#10043; &#10043;</div><p>${text}</p>`;
+    <div class="ornament">&#10043; &#10043; &#10043;</div>${text ? `<p>${text}</p>` : ''}`;
   c.appendChild(btn('GO!', '', () => { closeSlot('intro'); onGo(); }));
   return overlay(c, { slot: 'intro' });
 }
@@ -57,7 +60,7 @@ export function showPause({ onResume, onMenu }) {
   const c = h('div', 'card');
   c.innerHTML = '<h2>Paused</h2><div class="ornament">&#10043; &#10043; &#10043;</div>';
   c.appendChild(btn('RESUME', '', () => { closeSlot('pause'); onResume(); }));
-  const snd = btn('', 'ghost', () => { sfx.toggle(); store.setMuted(sfx.muted); sfx.music(true); label(); });
+  const snd = btn('', 'ghost', () => { sfx.toggle(); store.setMuted(sfx.muted); label(); });
   const label = () => { snd.textContent = sfx.muted ? 'SOUND: OFF' : 'SOUND: ON'; };
   label();
   c.appendChild(snd);
@@ -65,17 +68,33 @@ export function showPause({ onResume, onMenu }) {
   return overlay(c, { slot: 'pause' });
 }
 
-export function showResults({ title, score, best, words, onAgain, onBook, onMenu, onNext, nextLabel }) {
+export function showResults({ title, score, best, onAgain, onMenu, onNext, nextLabel }) {
   const c = h('div', 'card');
-  const chips = words.map((w) => `<span class="chip ${w.correct ? 'ok' : 'no'}">${w.correct ? '&#10003;' : '&#8230;'} ${esc(w.form)}</span>`).join('');
   c.innerHTML = `<h2>${esc(title)}</h2><div class="ornament">&#10043; &#10043; &#10043;</div>
     <div class="scorebox">${score}</div>
-    <div>${score >= best ? 'New best score!' : `Best: ${best}`}</div>
-    <p style="margin-bottom:2px">Words in this round</p><div class="chips">${chips}</div>
-    ${words.some((w) => !w.correct) ? "<p><small>Words marked with dots will come back, so you can practise them.</small></p>" : "<p><small>Well done! Every word was right.</small></p>"}`;
+    <div>${score >= best ? 'New best score!' : `Best: ${best}`}</div>`;
   if (onNext) c.appendChild(btn(nextLabel || 'NEXT LEVEL', '', () => { closeSlot('results'); onNext(); }));
-  c.appendChild(btn('MY WORD BOOK', 'green', onBook));
   c.appendChild(btn('PLAY AGAIN', onNext ? 'ghost' : '', onAgain));
+  c.appendChild(btn('MAIN MENU', 'ghost', onMenu));
+  return overlay(c, { slot: 'results' });
+}
+
+// Final screen: total score, every word met in this game, Word Book.
+export function showSummary({ total, rounds, words, onBook, onAgain, onMenu }) {
+  const c = h('div', 'card');
+  const chips = words.map((w) => {
+    const s = store.status(w.word);
+    const ok = s === 'LEARNED' || s === 'LEARNING';
+    return `<span class="chip ${ok ? 'ok' : 'no'}">${ok ? '&#10003;' : '&#8230;'} ${esc(w.form)}</span>`;
+  }).join('');
+  const lines = rounds.map((r) => `<div>${esc(r.title)}: <b>${r.score}</b></div>`).join('');
+  c.innerHTML = `<h2>Well done!</h2><div class="ornament">&#10043; &#10043; &#10043;</div>
+    <div class="scorebox">${total}</div><div>total score</div>
+    <div style="margin:8px 0;font-size:15px">${lines}</div>
+    <p style="margin-bottom:2px">Words you met</p><div class="chips">${chips}</div>
+    <p><small>Words with dots will come back, so you can practise them in the Word Book.</small></p>`;
+  c.appendChild(btn('MY WORD BOOK', 'green', onBook));
+  c.appendChild(btn('PLAY AGAIN', '', onAgain));
   c.appendChild(btn('MAIN MENU', 'ghost', onMenu));
   return overlay(c, { slot: 'results' });
 }

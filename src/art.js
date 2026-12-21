@@ -238,11 +238,30 @@ export function buildTextures(scene) {
   nearStreet(scene, 'near_f', FUTURE_HOUSES, false, '#5f7fb0', 0.2);
   groundTile(scene, 'ground_f', '#22263c', '#2b3050', '#1b1f33');
   ghostFuture(scene);
+  graveArt(scene);
   canvasTex(scene, 'fog', 160, 56, (c) => {
     c.save(); c.translate(80, 28); c.scale(1, 0.35);
     const g = c.createRadialGradient(0, 0, 0, 0, 0, 80);
     g.addColorStop(0, 'rgba(190,205,235,0.55)'); g.addColorStop(1, 'rgba(190,205,235,0)');
     c.fillStyle = g; c.fillRect(-80, -80, 160, 160); c.restore();
+  });
+}
+
+// open grave + weathered tombstone for round 3
+function graveArt(scene) {
+  canvasTex(scene, 'tomb', 32, 40, (c) => {
+    c.fillStyle = '#4a5068'; c.fillRect(2, 10, 28, 30); c.beginPath(); c.arc(16, 12, 14, Math.PI, 0); c.fill();
+    c.fillStyle = '#8d93a8'; c.fillRect(4, 10, 24, 30); c.beginPath(); c.arc(16, 12, 12, Math.PI, 0); c.fill();
+    c.fillStyle = '#b7bdd0'; c.fillRect(4, 10, 3, 30); c.beginPath(); c.arc(16, 12, 12, Math.PI, Math.PI * 1.45); c.lineTo(16, 12); c.fill();
+    c.fillStyle = '#6a7088'; c.fillRect(21, 14, 1, 7); c.fillRect(22, 21, 2, 1); c.fillRect(12, 31, 5, 1);
+    c.fillStyle = '#4f6e50'; c.fillRect(4, 36, 24, 4); c.fillRect(6, 34, 5, 2); c.fillRect(21, 35, 4, 1);
+    c.fillStyle = '#f4f8ff'; c.fillRect(9, 0, 14, 2); c.fillRect(6, 2, 20, 2);
+  });
+  canvasTex(scene, 'hole', 80, 18, (c) => {
+    c.fillStyle = '#4a3622'; c.beginPath(); c.ellipse(40, 9, 39, 8.5, 0, 0, 7); c.fill();
+    c.fillStyle = '#6a5038'; c.beginPath(); c.ellipse(40, 8, 38, 7, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#05050a'; c.beginPath(); c.ellipse(40, 9, 33, 6, 0, 0, 7); c.fill();
+    c.fillStyle = '#f4f8ff'; [[6, 6], [20, 3], [60, 3], [72, 7], [66, 14]].forEach(([x, y]) => c.fillRect(x, y, 4, 2));
   });
 }
 

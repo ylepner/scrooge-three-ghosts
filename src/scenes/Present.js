@@ -7,7 +7,7 @@ import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { h, clearUI, root } from '../ui/dom.js';
 import { showInstructions, showPause, showResults } from '../ui/menus.js';
-import { showWordBook } from '../ui/wordbook.js';
+import { session } from '../session.js';
 
 const FEET = GROUND_Y + 6;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -23,7 +23,7 @@ export default class Present extends Phaser.Scene {
     // ----- state -----
     this.running = false; this.paused = false;
     this.px = 180; this.targetX = null; this.facing = 1; this.moving = false;
-    this.score = 0; this.answers = [];
+    this.score = 0; this.answers = []; this.gold = 0; this.goldShown = 0;
     this.words = chooseWords(L2.CHALLENGES); this.idx = -1;
     this.falling = []; this.phase = 'wait'; this.timer = L2.FIRST_DELAY; this.spawnQ = [];
     this.cur = null; this.wrongHit = false;
@@ -37,13 +37,11 @@ export default class Present extends Phaser.Scene {
     this.buildHud();
     this.buildControls();
     this.buildPauseButton();
-    this.events.once('shutdown', () => { sfx.music(false); });
 
     showInstructions({
-      kicker: 'LEVEL 2 · THE GHOST OF CHRISTMAS PRESENT',
-      title: 'Word Rain!',
-      text: 'Words fall like snowflakes. Read the meaning at the top and <b>catch the matching word</b>. Move with <b>&larr; &rarr;</b> or drag your finger.',
-      onGo: () => { this.running = true; sfx.music(true); },
+      kicker: 'ROUND 2',
+      title: 'Word Rain',
+      onGo: () => { this.running = true; },
     });
   }
 
@@ -51,6 +49,8 @@ export default class Present extends Phaser.Scene {
   buildHud() {
     this.scoreText = txt(this, 12, 8, 'SCORE 0', 16, '#fff2cf', { stroke: '#4a1f5a' }).setDepth(50);
     this.countText = txt(this, 12, 30, 'WORD 1/' + L2.CHALLENGES, 12, '#fff2cf', { stroke: '#4a1f5a', st: 2 }).setDepth(50);
+    this.add.image(160, 17, 'coin').setScale(1.8).setDepth(50);
+    this.goldText = txt(this, 172, 8, 'x 0', 16, '#ffe27a', { stroke: '#4a1f5a' }).setDepth(50);
     // clue panel
     this.panel = this.add.graphics().setDepth(48);
     this.panel.fillStyle(0x000000, 0.25); this.panel.fillRoundedRect(14, 62, 332, 62, 10);
@@ -144,8 +144,11 @@ export default class Present extends Phaser.Scene {
       this.record(true);
       this.score += L2.SCORE_RIGHT;
       sfx.play('good');
+      setTimeout(() => sfx.speak(wd.entry.form), 250);
       this.sparks(wd.x, wd.y, 10);
       pop(this, wd.x, wd.y - 20, `+${L2.SCORE_RIGHT}`, '#8af58a');
+      this.gold += L2.GOLD_PER_RIGHT;
+      this.flyCoins(wd.x, wd.y);
       this.banner('Brilliant!', '#b6ffb0');
       this.cameras.main.flash(180, 255, 235, 170);
       this.endChallenge();
@@ -158,6 +161,15 @@ export default class Present extends Phaser.Scene {
     }
     this.falling = this.falling.filter((f) => f !== wd);
     if (wd.ok) wd.c.destroy();
+  }
+
+  // money flies up to the counter
+  flyCoins(x, y) {
+    for (let i = 0; i < 4; i++) {
+      const c = this.add.image(x + (i - 1.5) * 8, y, 'coin').setScale(1.6).setDepth(80);
+      this.tweens.add({ targets: c, x: 160, y: 17, duration: 650, delay: i * 70, ease: 'Cubic.easeIn',
+        onComplete: () => { c.destroy(); this.goldShown = this.gold; sfx.play('coin'); } });
+    }
   }
 
   onMiss(wd) {
@@ -199,12 +211,11 @@ export default class Present extends Phaser.Scene {
   showEnd() {
     document.querySelectorAll('[data-slot="hud"]').forEach((n) => n.remove());
     store.addScore(this.score);
+    session.add('present', 'Christmas Present', this.score, this.answers, this.gold);
     const again = () => { clearUI(); this.scene.restart(); };
     const results = () => showResults({
-      title: 'Christmas Present', score: this.score, best: this.prevBest, words: this.answers,
-      onAgain: again, onMenu: () => this.toMenu(),
+      title: 'Christmas Present', score: this.score, best: this.prevBest,       onAgain: again, onMenu: () => this.toMenu(),
       onNext: () => { clearUI(); this.scene.start('Future'); }, nextLabel: 'NEXT: MEMORY RUSH',
-      onBook: () => showWordBook({ onClose: results }),
     });
     results();
   }
@@ -218,6 +229,7 @@ export default class Present extends Phaser.Scene {
     this.ghost.rotation = Math.sin(time / 900) * 0.04;
     this.ghostGlow.setPosition(300, this.ghost.y - 52).setAlpha(0.4 + Math.sin(time / 300) * 0.06);
     this.scoreText.setText('SCORE ' + this.score);
+    this.goldText.setText('x ' + this.goldShown);
     if (!this.running || this.paused) return;
 
     // ----- Scrooge moves -----
