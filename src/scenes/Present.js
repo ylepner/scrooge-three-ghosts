@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { setupCam, txt, pop } from '../ui.js';
 import { buildWorld } from '../world.js';
 import { GROUND_Y, L2 } from '../config.js';
-import { chooseWords, distractors } from '../words.js';
+import { wordsForRound2, distractors } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { h, clearUI, root } from '../ui/dom.js';
@@ -25,10 +25,10 @@ export default class Present extends Phaser.Scene {
     this.running = false; this.paused = false;
     this.px = 180; this.targetX = null; this.facing = 1; this.moving = false;
     this.score = 0; this.answers = []; this.gold = 0; this.goldShown = 0;
-    this.words = chooseWords(L2.CHALLENGES); this.idx = -1;
+    this.words = wordsForRound2(L2.CHALLENGES); this.idx = -1;
     this.falling = []; this.phase = 'wait'; this.timer = L2.FIRST_DELAY; this.spawnQ = [];
     this.cur = null; this.wrongHit = false;
-    this.prevBest = store.data.best;
+    this.prevBest = store.bestOf('present');
     this.dir = 0;
 
     // ----- sprites -----
@@ -136,7 +136,6 @@ export default class Present extends Phaser.Scene {
     this.cur.resolved = true;
     const first = !this.cur.firstWrong && correct;
     this.answers.push({ form: this.cur.entry.form, correct: first });
-    store.answer(this.cur.entry.word, first, 'catch');
   }
 
   onCatch(wd) {
@@ -211,7 +210,7 @@ export default class Present extends Phaser.Scene {
 
   showEnd() {
     document.querySelectorAll('[data-slot="hud"]').forEach((n) => n.remove());
-    store.addScore(this.score);
+    store.addRound('present', this.score);
     session.add('present', 'Christmas Present', this.score, this.answers, this.gold);
     const again = () => { clearUI(); this.scene.restart(); };
     const results = () => showResults({

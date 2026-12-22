@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { setupCam, txt, pop } from '../ui.js';
 import { buildWorld } from '../world.js';
 import { W, GROUND_Y, PLAYER_X, L1 } from '../config.js';
-import { chooseWords } from '../words.js';
+import { wordsForRound1 } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { h, clearUI, root } from '../ui/dom.js';
@@ -39,10 +39,10 @@ export default class Past extends Phaser.Scene {
     this.gap = L1.GAP_START; this.stun = 0; this.inv = 0;
     this.coins = L1.START_COINS; this.score = 0; this.caught = 0;
     this.obstacles = []; this.pickups = []; this.shots = [];
-    this.qWords = chooseWords(L1.QMARK_AT.length + 1);
+    this.qWords = wordsForRound1(L1.QMARK_AT.length);
     this.qmarks = []; this.qmIdx = 0;
     this.lunge = null; this.lungeIdx = 0; this.caughtBusy = false; this.qIndex = 0; this.answers = [];
-    this.prevBest = store.data.best;
+    this.prevBest = store.bestOf('past');
 
     // ----- sprites -----
     this.ghostGlow = this.add.image(0, 0, 'glowBlue').setScale(5).setAlpha(0.6).setDepth(8).setBlendMode(1);
@@ -129,7 +129,6 @@ export default class Past extends Phaser.Scene {
     if (!this.running || this.paused) return;
     this.press(this.btnThrow);
     if (this.coins <= 0) { sfx.play('soft'); pop(this, PLAYER_X, this.py - 60, 'No coins!', '#ffb0b0'); return; }
-    if (this.lunge) { sfx.play('soft'); pop(this, PLAYER_X, this.py - 60, 'Too fast!', '#ffb0b0'); return; }
     if (this.gap > L1.THROW_RANGE) { sfx.play('soft'); pop(this, PLAYER_X, this.py - 60, 'Too far!', '#c8d0ff'); return; }
     this.coins -= 1; this.addScore(L1.SCORE_THROW);
     store.coin('spend');
@@ -206,12 +205,20 @@ export default class Past extends Phaser.Scene {
     if (this.gap <= L1.CAUGHT_GAP) this.onCaught();
   }
 
+  // The ghost pulls back, then rushes in. Escape: be in the air when it arrives, or hit it with a coin.
   startLunge() {
-    this.lunge = { t: 0 }; this.lungeIdx += 1; this.inv = 0;
+    this.lunge = { t: 0, cue: false }; this.lungeIdx += 1; this.inv = 0;
     sfx.play('ghost');
     this.cameras.main.flash(200, 120, 160, 255);
     const t = txt(this, 180, 240, 'The ghost is lunging!', 19, '#ff9a9a', { ox: 0.5, oy: 0.5 }).setDepth(90);
     this.tweens.add({ targets: t, alpha: 0, y: 224, delay: 900, duration: 500, onComplete: () => t.destroy() });
+  }
+
+  onDodge() {
+    this.lunge = null; this.gap = L1.AFTER_DODGE; this.inv = Math.max(this.inv, 0.6);
+    this.addScore(L1.SCORE_DODGE);
+    sfx.play('whoosh'); this.sparks(PLAYER_X, this.py - 10, 8);
+    pop(this, PLAYER_X + 20, this.py - 70, `Missed me! +${L1.SCORE_DODGE}`, '#9be29b');
   }
 
   // The ghost has Scrooge: no question, he just drops some coins and the chase goes on.
@@ -248,7 +255,7 @@ export default class Past extends Phaser.Scene {
 
   showEnd() {
     document.querySelectorAll('[data-slot="hud"]').forEach((n) => n.remove());
-    store.addScore(this.score);
+    store.addRound('past', this.score);
     session.add('past', 'Christmas Past', this.score, this.answers, this.coins);
     const again = () => { clearUI(); this.scene.restart(); };
     const menu = () => this.toMenu();
@@ -292,7 +299,7 @@ export default class Past extends Phaser.Scene {
       if (c.x < -20) { c.spr.destroy(); return false; }
       if (Math.abs(c.x - PLAYER_X) < 18 && Math.abs(c.y - (this.py - 22)) < 28) {
         this.coins += 1; this.addScore(L1.SCORE_COIN); store.coin('collect');
-        sfx.play('coin'); this.sparks(c.x, c.y, 4); pop(this, c.x, c.y - 12, '+10', '#ffe27a');
+        sfx.play('coin'); this.sparks(c.x, c.y, 4); pop(this, c.x, c.y - 12, `+${L1.SCORE_COIN}`, '#ffe27a');
         c.spr.destroy(); return false;
       }
       return true;
@@ -312,10 +319,17 @@ export default class Past extends Phaser.Scene {
     });
 
     // ghost
-    if (this.lunge) { this.lunge.t += dt; this.stun = 0; this.gap = Math.max(L1.CAUGHT_GAP - 2, this.gap - L1.LUNGE_RATE * dt); }
+    if (this.lunge) {
+      this.lunge.t += dt; this.stun = 0;
+      if (this.lunge.t < L1.LUNGE_WINDUP) this.gap += Math.max(0, L1.LUNGE_FROM - this.gap) * Math.min(1, dt * 10);
+      else this.gap = Math.max(L1.CAUGHT_GAP - 2, this.gap - L1.LUNGE_RATE * dt);
+      if (!this.lunge.cue && this.lunge.t >= L1.LUNGE_WINDUP && this.gap <= L1.LUNGE_CUE) { this.lunge.cue = true; pop(this, PLAYER_X + 30, FEET - 84, 'JUMP!', '#ffe27a').setFontSize(24); }
+    }
     else if (this.stun > 0) { this.stun -= dt; this.gap += 16 * dt; } else { this.gap -= L1.GAP_CLOSING * dt; }
     this.gap = Math.min(this.gap, L1.GAP_MAX);
-    if (this.gap <= L1.CAUGHT_GAP && (this.inv <= 0 || this.lunge)) this.onCaught();
+    if (this.gap <= L1.CAUGHT_GAP && (this.inv <= 0 || this.lunge)) {
+      if (this.lunge && this.py < FEET - L1.DODGE_HEIGHT) this.onDodge(); else this.onCaught();
+    }
 
     // thrown coins
     const gx = PLAYER_X - this.gap;
@@ -323,6 +337,7 @@ export default class Past extends Phaser.Scene {
       s.x -= 400 * dt; s.rotation -= 14 * dt;
       if (s.x <= gx + 18) {
         this.gap = Math.min(L1.GAP_MAX, this.gap + L1.GAP_COIN_THROW); this.stun = L1.GHOST_STUN_S;
+        this.lunge = null;                     // a coin also breaks a lunge
         sfx.play('zap'); this.sparks(gx + 14, FEET - 46, 8); pop(this, gx + 24, FEET - 90, 'Zap!', '#bfe0ff');
         s.destroy(); return false;
       }

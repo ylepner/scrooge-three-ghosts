@@ -1,13 +1,11 @@
 import { h, overlay, esc, shuffle } from './dom.js';
-import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 
 const PRAISE = ['Brilliant!', 'Well done!', 'You remembered it!', 'Lovely!'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // "What does X mean?" panel. Resolves { correct } after feedback. The game must stay paused until then.
-// type: stored in the mastery record ('choose' in level 1).
-export function askMeaning(entry, { type = 'choose', label = 'WHAT DOES THIS WORD MEAN?' } = {}) {
+export function askMeaning(entry, { label = 'WHAT DOES THIS WORD MEAN?' } = {}) {
   return new Promise((resolve) => {
     const [right, ...wrongs] = entry.choices;
     const options = shuffle([{ t: right, ok: true }, ...wrongs.map((t) => ({ t, ok: false }))]);
@@ -24,7 +22,6 @@ export function askMeaning(entry, { type = 'choose', label = 'WHAT DOES THIS WOR
         if (answered) return;
         answered = true;
         const correct = o.ok;
-        store.answer(entry.word, correct, type);
         sfx.play(correct ? 'good' : 'soft');
         b.classList.add(correct ? 'right' : 'wrong');
         if (!correct) [...list.children].forEach((c, k) => { if (options[k].ok) c.classList.add('right'); });

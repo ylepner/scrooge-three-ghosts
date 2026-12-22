@@ -106,7 +106,8 @@ export default class Joy extends Phaser.Scene {
     const spr = this.add.image(this.nextX, BASE, 'jh' + i).setOrigin(0, 1).setScale(2).setDepth(5);
     const cx = [14, 46, 30, 44, 17][i];
     this.chimneyCount += 1;
-    const golden = this.chimneyCount % JOY.GOLDEN_EVERY === 0 && this.goldenMade < JOY.WORDS;
+    // golden chimneys only while playing: none may pass by behind the start card
+    const golden = this.running && this.chimneyCount % JOY.GOLDEN_EVERY === 0 && this.goldenMade < JOY.WORDS;
     const rec = { spr, cx, golden };
     if (golden) {
       this.goldenMade += 1;
@@ -193,7 +194,7 @@ export default class Joy extends Phaser.Scene {
     document.querySelectorAll('[data-slot="hud"]').forEach((n) => n.remove());
     const score = this.stars * JOY.SCORE_STAR;
     session.add('joy', 'Christmas Joy', score, [], 0);
-    store.addScore(score);
+    store.addRound('joy', score);
     const c = h('div', 'card');
     const chips = this.delivered.map((w) => `<span class="chip ok">&#10003; ${esc(w)}</span>`).join('');
     c.innerHTML = `<h2>Christmas Joy!</h2><div class="ornament">&#10043; &#10043; &#10043;</div>

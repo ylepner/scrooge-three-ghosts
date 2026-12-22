@@ -11,11 +11,11 @@ npm run verify   # re-checks every Dickens excerpt against the original text
 ```
 
 ## Status
-- Done: main menu, Level 1 "Christmas Past" (chase), Level 2 "Christmas Present" (word rain), Level 3 "Yet to Come" (memory rush), result screens, Word Book.
-- Planned: Christmas Joy bonus, Christmas morning ending, final Word Book page.
+- Done: main menu, Level 1 "Christmas Past" (chase), Level 2 "Christmas Present" (word rain), Level 3 "Yet to Come" (memory rush), Christmas Joy bonus, result screens.
+- Planned: Christmas morning ending.
 
 ## Vocabulary
 `src/vocab.js` holds 12 Dickens words. Each excerpt is an exact quotation from the Project Gutenberg
 text (ebook #46) and is checked by `npm run verify`. Examples were written for the game.
-Status rules (`src/storage.js`): NEW, LEARNING, PRACTISING (a mistake and fewer than 2 correct since),
-LEARNED (3 correct in a row, in at least 2 different round types).
+Rounds 1 and 2 introduce the words, round 3 checks exactly those words (`src/words.js`). The final screen shows
+what was remembered and what is worth another look, with the meaning and the Dickens quotation of each word.

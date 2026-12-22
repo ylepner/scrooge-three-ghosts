@@ -2,14 +2,13 @@ import Phaser from 'phaser';
 import { setupCam, txt, pop, bubble } from '../ui.js';
 import { buildWorld } from '../world.js';
 import { GROUND_Y, L3 } from '../config.js';
-import { chooseForRecall, distractors } from '../words.js';
+import { wordsForRound3, distractors } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { h, clearUI, root } from '../ui/dom.js';
-import { showInstructions, showSummary } from '../ui/menus.js';
+import { showInstructions } from '../ui/menus.js';
 import { pauseGame } from '../ui/pause.js';
 import { session } from '../session.js';
-import { showWordBook } from '../ui/wordbook.js';
 
 const FEET = GROUND_Y + 6;
 const SCROOGE_X = 180;
@@ -32,14 +31,13 @@ export default class Future extends Phaser.Scene {
 
     // ----- state -----
     this.running = false; this.paused = false;
-    this.words = chooseForRecall(L3.QUESTIONS); this.idx = -1;
+    this.words = wordsForRound3(); this.idx = -1;
     this.threat = L3.THREAT_START; this.shownThreat = -0.3;   // the ghost glides in from the right
     this.side = 1; this.sw = null; this.gr = null; this.hurtT = 0;
-    this.act = null; this.graveUp = false; this.trembling = false; this.scareT = 2.5; this.lastKind = '';
+    this.act = null; this.graveUp = false; this.graveReady = false; this.trembling = false; this.scareT = 2.5; this.lastKind = '';
     this.gold = session.goldTotal() || L3.DEMO_GOLD;
     this.score = 0; this.answers = []; this.caught = 0;
     this.phase = 'talk'; this.timer = 0.8; this.total = 1; this.cur = null; this.opts = [];
-    this.prevBest = store.data.best;
 
     // ----- sprites -----
     this.aura = this.add.image(0, 0, 'glowBlue').setScale(7).setAlpha(0.1).setDepth(7).setBlendMode(1);
@@ -191,10 +189,10 @@ export default class Future extends Phaser.Scene {
     if (this.idx > 0 && !this.sw && !this.gr && Math.random() < 0.8) { this.sw = { t: 0, dur: 0.95, from: this.side }; sfx.play('whoosh'); }
     const entry = this.words[this.idx];
     const n = L3.OPTIONS[this.idx];
-    const list = shuffle([entry, ...distractors(entry, n - 1, true)]);
+    const list = shuffle([entry, ...distractors(entry, n - 1)]);
     this.cur = { entry, done: false };
     this.total = L3.TIME[this.idx]; this.timer = this.total;
-    this.countText.setText(`${this.idx + 1} / ${L3.QUESTIONS}`);
+    this.countText.setText(`${this.idx + 1} / ${this.words.length}`);
     this.clueText.setText(entry.clue || entry.def);
     this.tweens.add({ targets: [this.panel, this.clueLabel, this.clueText, this.timeBar], alpha: 1, duration: 200 });
     this.buildOptions(list);
@@ -236,7 +234,6 @@ export default class Future extends Phaser.Scene {
     this.phase = 'between'; this.pause = L3.PAUSE;
     const entry = this.cur.entry;
     this.answers.push({ form: entry.form, correct });
-    store.answer(entry.word, correct, 'recall');
     const left = this.timer / this.total;
     this.opts.forEach((o) => {
       o.zone.disableInteractive();
@@ -311,7 +308,7 @@ export default class Future extends Phaser.Scene {
 
   showEnd() {
     document.querySelectorAll('[data-slot="hud"]').forEach((n) => n.remove());
-    store.addScore(this.score);
+    store.addRound('future', this.score);
     session.add('future', 'Christmas Yet to Come', this.score, this.answers);
     clearUI(); this.scene.start('Joy');   // optional bonus round, then the game summary
   }

@@ -42,7 +42,7 @@ export const DICKENS = [
     choices: ['Having a lot of money', 'Having no home', 'Feeling very sleepy'],
   },
   {
-    word: 'shrewd', form: 'shrewdly', pos: 'adjective', level: 2, stave: 'I',
+    word: 'shrewd', form: 'shrewd', pos: 'adjective', level: 2, stave: 'I',
     def: 'Clever at judging people and situations, especially in business.',
     excerpt: 'spoke out shrewdly',
     example: 'She made a shrewd decision and bought the shop before the price went up.',
@@ -78,7 +78,7 @@ export const DICKENS = [
     choices: ['To melt after being frozen', 'To freeze very hard', 'To fall from the sky'],
   },
   {
-    word: 'haunt', form: 'haunted', pos: 'verb', level: 2, stave: 'I',
+    word: 'haunt', form: 'haunt', pos: 'verb', level: 2, stave: 'I',
     def: 'When a ghost haunts a place or a person, it appears there again and again.',
     clue: 'What a ghost does when it keeps coming back to the same place or person.',
     excerpt: 'You will be haunted',

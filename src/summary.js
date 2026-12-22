@@ -1,15 +1,16 @@
 import { session } from './session.js';
 import { clearUI } from './ui/dom.js';
 import { showSummary } from './ui/menus.js';
-import { showWordBook } from './ui/wordbook.js';
+import { store } from './storage.js';
 
-// Final screen of a play-through (total score, words met, Word Book).
+// Final screen of a play-through (total score and the words of this game).
 export function openSummary(scene) {
-  const summary = () => showSummary({
-    total: session.total(), rounds: session.rounds, words: session.words(),
-    onBook: () => showWordBook({ onClose: summary }),
+  const best = store.data.bestGame;
+  store.addGame(session.total());
+  showSummary({
+    best,
+    total: session.total(), rounds: session.rounds, ...session.recall(),
     onAgain: () => { session.reset(); clearUI(); scene.scene.start('Past'); },
     onMenu: () => { clearUI(); scene.scene.start('Menu'); },
   });
-  summary();
 }

@@ -3,7 +3,6 @@ import { setupCam } from '../ui.js';
 import { buildWorld } from '../world.js';
 import { PLAYER_X, GROUND_Y } from '../config.js';
 import { showMenu } from '../ui/menus.js';
-import { showWordBook } from '../ui/wordbook.js';
 import { clearUI } from '../ui/dom.js';
 import { sfx } from '../audio.js';
 import { session } from '../session.js';
@@ -21,12 +20,8 @@ export default class Menu extends Phaser.Scene {
     this.add.image(36, GROUND_Y - 80, 'glowBlue').setScale(3).setAlpha(0.5).setDepth(8).setBlendMode(1);
     this.t = 0;
 
-    const goBook = () => {
-      showWordBook({ onClose: () => this.openMenu() });
-    };
     this.openMenu = () => showMenu({
       onPlay: () => { session.reset(); clearUI(); this.scene.start('Past'); },
-      onBook: goBook,
       onLevel: (key) => { session.reset(); clearUI(); this.scene.start(key); },
     });
     this.openMenu();

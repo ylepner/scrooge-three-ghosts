@@ -2,13 +2,12 @@ import { h, btn, overlay, closeSlot, esc } from './dom.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 
-export function showMenu({ onPlay, onBook, onLevel }) {
+export function showMenu({ onPlay, onLevel }) {
   const m = h('div', 'menu');
   m.innerHTML = `<div class="title">Scrooge:<br/>The Three Ghosts</div>
     <div class="sub">A Christmas Vocabulary Adventure</div>`;
   const box = h('div', 'buttons');
   box.appendChild(btn('PLAY', '', onPlay));
-  box.appendChild(btn('MY WORD BOOK', 'green', onBook));
   // TEST shortcuts: jump straight into one round
   const test = h('div', 'row');
   [['ROUND 1', 'Past'], ['ROUND 2', 'Present'], ['ROUND 3', 'Future'], ['BONUS', 'Joy']].forEach(([label, key]) => test.appendChild(btn(label, 'green', () => onLevel(key))));
@@ -20,8 +19,7 @@ export function showMenu({ onPlay, onBook, onLevel }) {
   label();
   row.appendChild(snd);
   box.appendChild(row);
-  const c = store.counts();
-  const stats = h('div', 'stats', `Best score ${store.data.best} · Words learned ${c.LEARNED}/${12}`);
+  const stats = h('div', 'stats', `Best game ${store.data.bestGame}`);
   box.appendChild(stats);
   m.appendChild(box);
   return overlay(m, { slot: 'main', dim: false });
@@ -81,21 +79,39 @@ export function showResults({ title, score, best, onAgain, onMenu, onNext, nextL
   return overlay(c, { slot: 'results' });
 }
 
-// Final screen: total score, every word met in this game, Word Book.
-export function showSummary({ total, rounds, words, onBook, onAgain, onMenu }) {
+// One word on the final screen: tap to open its meaning, an example and the Dickens quotation.
+function wordCard(w) {
+  const el = h('div', 'w');
+  el.innerHTML = `<button type="button" class="w-head" aria-expanded="false"><span class="w-word">${esc(w.word)}</span><span class="w-pos">${esc(w.pos)}</span><span class="w-more">+</span></button>
+    <div class="w-body"><div>${esc(w.def)}</div>
+    <div class="ex">${esc(w.example)}</div>
+    <div class="quote">&ldquo;&hellip;${esc(w.excerpt)}&hellip;&rdquo;<small>Dickens, <i>A Christmas Carol</i>, Stave ${esc(w.stave)}</small></div></div>`;
+  const head = el.querySelector('.w-head');
+  head.addEventListener('click', () => {
+    const open = el.classList.toggle('open');
+    head.setAttribute('aria-expanded', open);
+    el.querySelector('.w-more').innerHTML = open ? '&minus;' : '+';
+    sfx.play('click');
+  });
+  return el;
+}
+
+// Final screen: total score and the words of this game, split by the check in round 3.
+export function showSummary({ total, best, rounds, remembered, review, onAgain, onMenu }) {
   const c = h('div', 'card');
-  const chips = words.map((w) => {
-    const s = store.status(w.word);
-    const ok = s === 'LEARNED' || s === 'LEARNING';
-    return `<span class="chip ${ok ? 'ok' : 'no'}">${ok ? '&#10003;' : '&#8230;'} ${esc(w.form)}</span>`;
-  }).join('');
   const lines = rounds.map((r) => `<div>${esc(r.title)}: <b>${r.score}</b></div>`).join('');
   c.innerHTML = `<h2>Well done!</h2><div class="ornament">&#10043; &#10043; &#10043;</div>
-    <div class="scorebox">${total}</div><div>total score</div>
-    <div style="margin:8px 0;font-size:15px">${lines}</div>
-    <p style="margin-bottom:2px">Words you met</p><div class="chips">${chips}</div>
-    <p><small>Words with dots will come back, so you can practise them in the Word Book.</small></p>`;
-  c.appendChild(btn('MY WORD BOOK', 'green', onBook));
+    <div class="scorebox">${total}</div><div>total score &middot; ${total > best ? 'your best game!' : `best game: ${best}`}</div>
+    <div style="margin:8px 0;font-size:15px">${lines}</div>`;
+  const group = (title, words, cls) => {
+    if (!words.length) return;
+    const g = h('div', `wgroup ${cls}`, `<h3>${title} <span>${words.length}</span></h3>`);
+    words.forEach((w) => g.appendChild(wordCard(w)));
+    c.appendChild(g);
+  };
+  if (remembered.length + review.length) c.appendChild(h('p', '', '<small>Tap a word to see how Dickens used it.</small>'));
+  group('You remembered', remembered, 'ok');
+  group('Worth another look', review, 'no');
   c.appendChild(btn('PLAY AGAIN', '', onAgain));
   c.appendChild(btn('MAIN MENU', 'ghost', onMenu));
   return overlay(c, { slot: 'results' });
