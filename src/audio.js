@@ -28,12 +28,14 @@ function silentWavUrl() {
 }
 
 export function installAudioUnlock() {
-  let done = false;
+  // Runs on a FINISHED tap (touchend / click / key): phones refuse to unlock audio on pointerup.
+  // It repeats on later taps until it really worked (audio context running and the silent loop playing),
+  // then stops, so the speech engine is not woken on every tap (that made phones stutter).
+  let done = false, busy = false, primed = false;
   const unlock = () => {
-    // The heavy unlock (silent loop, speech engine, buffer) runs ONCE. Later taps only wake a suspended context.
-    // (It used to run on every tap, which kept waking the speech engine and made phones stutter.)
     if (done) { try { if (ctx && ctx.state !== 'running') ctx.resume(); } catch (e) { /* ignore */ } return; }
-    done = true;
+    if (busy) return;
+    busy = true;
     try {
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
       initAudio();
@@ -42,16 +44,24 @@ export function installAudioUnlock() {
         silentEl.loop = true;
         silentEl.setAttribute('playsinline', '');
       }
-      silentEl.play().catch(() => {});
-      try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis?.speak(u); } catch (e) { /* ignore */ }
-      if (ctx) {
-        const b = ctx.createBuffer(1, 1, 22050);
-        const src = ctx.createBufferSource();
-        src.buffer = b; src.connect(ctx.destination); src.start(0);
+      if (!primed) {                       // wake the speech engine once, inside a real tap
+        primed = true;
+        try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis?.speak(u); } catch (e) { /* ignore */ }
       }
-    } catch (e) { /* ignore */ }
+      if (ctx) {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf; src.connect(ctx.destination); src.start(0);
+      }
+      Promise.resolve(silentEl.play()).then(() => true, () => false).then((played) => {
+        Promise.resolve(ctx ? ctx.resume() : null).catch(() => {}).then(() => {
+          if (played && ctx && ctx.state === 'running') { done = true; setTimeout(preloadVoices, 300); }
+          busy = false;
+        });
+      });
+    } catch (e) { busy = false; }
   };
-  ['touchend', 'pointerup', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
+  ['touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
 }
 
 function tone(freq, dur, type = 'square', vol = 0.06, slideTo = 0, delay = 0) {
@@ -120,16 +130,36 @@ function speak(text) {
 const VOICE_URLS = {};
 Object.entries(import.meta.glob('./assets/voice/*.{mp3,wav,m4a,ogg}', { eager: true, query: '?url', import: 'default' }))
   .forEach(([path, url]) => { VOICE_URLS[path.split('/').pop().replace(/\.[^.]+$/, '')] = url; });
-let voiceAudio = null;
+// Voice clips are played through WebAudio (same path as the sound effects, which phones already allow),
+// not through <audio> elements or speech synthesis, which iPhones restrict. Clips are decoded once and cached.
+const voiceBuf = {};          // id -> AudioBuffer (null = failed to load)
+let voiceSrc = null;
+async function loadVoice(id) {
+  if (id in voiceBuf) return voiceBuf[id];
+  if (!VOICE_URLS[id] || !ctx) return null;
+  try {
+    const ab = await (await fetch(VOICE_URLS[id])).arrayBuffer();
+    voiceBuf[id] = await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej));
+  } catch (e) { voiceBuf[id] = null; }
+  return voiceBuf[id];
+}
+async function preloadVoices() {
+  for (const id of Object.keys(VOICE_URLS)) { await loadVoice(id); await new Promise((r) => setTimeout(r, 60)); }
+}
+function startVoice(buf) {
+  try { voiceSrc?.stop(); } catch (e) { /* ignore */ }
+  const src = ctx.createBufferSource(), g = ctx.createGain();
+  src.buffer = buf; g.gain.value = 1;
+  src.connect(g).connect(ctx.destination);
+  src.start(); voiceSrc = src;
+}
 function playVoice(word, fallback = word) {
   if (muted) return;
+  const id = word.toLowerCase().replace(/\s+/g, '');
   try { const ss = window.speechSynthesis; if (ss?.speaking || ss?.pending) ss.cancel(); } catch (e) { /* ignore */ }
-  if (voiceAudio) { voiceAudio.pause(); voiceAudio = null; }
-  const url = VOICE_URLS[word];
-  if (!url) { speak(fallback); return; }
-  const a = new Audio(url);
-  voiceAudio = a;
-  a.play().catch(() => speak(fallback));
+  if (!ctx || !VOICE_URLS[id]) { speak(fallback); return; }
+  if (voiceBuf[id]) { startVoice(voiceBuf[id]); return; }
+  loadVoice(id).then((buf) => (buf ? startVoice(buf) : speak(fallback)));
 }
 
 const SOUNDS = {
@@ -169,8 +199,8 @@ export const sfx = {
   // Pause menu: freeze every sound (synth, recorded voice, speech) and thaw it on resume.
   freeze(on) {
     try {
-      if (on) { ctx?.suspend(); voiceAudio?.pause(); window.speechSynthesis?.pause(); }
-      else { ctx?.resume(); voiceAudio?.play().catch(() => {}); window.speechSynthesis?.resume(); }
+      if (on) { ctx?.suspend(); window.speechSynthesis?.pause(); }
+      else { ctx?.resume(); window.speechSynthesis?.resume(); }
     } catch (e) { /* ignore */ }
   },
   resume() { initAudio(); },

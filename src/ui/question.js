@@ -47,6 +47,6 @@ export function askMeaning(entry, { type = 'choose', label = 'WHAT DOES THIS WOR
     const close = overlay(card, { slot: 'question' });
     sfx.resume();
     sfx.play('open');
-    setTimeout(() => sfx.speak(entry.form), 150);   // the word is read out as soon as the question opens
+    setTimeout(() => sfx.voice(entry.form), 150);   // the word is read out as soon as the question opens
   });
 }

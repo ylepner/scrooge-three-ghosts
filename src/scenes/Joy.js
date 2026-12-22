@@ -154,7 +154,7 @@ export default class Joy extends Phaser.Scene {
   showPicture(entry) {
     this.delivered.push(entry.word);
     this.wordCount.setText(`${this.delivered.length}/${JOY.WORDS}`);
-    sfx.voice(idOf(entry.word), entry.word);
+    sfx.voice(entry.word);
     const shade = this.add.rectangle(180, 320, 360, 640, 0x20103a, 0).setDepth(88);
     this.tweens.add({ targets: shade, fillAlpha: 0.38, duration: 250 });
     const c = this.add.container(180, 300).setDepth(95).setScale(0.6).setAlpha(0);

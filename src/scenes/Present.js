@@ -145,7 +145,7 @@ export default class Present extends Phaser.Scene {
       this.record(true);
       this.score += L2.SCORE_RIGHT;
       sfx.play('good');
-      setTimeout(() => sfx.speak(wd.entry.form), 250);
+      setTimeout(() => sfx.voice(wd.entry.form), 250);
       this.sparks(wd.x, wd.y, 10);
       pop(this, wd.x, wd.y - 20, `+${L2.SCORE_RIGHT}`, '#8af58a');
       this.gold += L2.GOLD_PER_RIGHT;
