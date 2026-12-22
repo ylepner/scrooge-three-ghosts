@@ -28,7 +28,12 @@ function silentWavUrl() {
 }
 
 export function installAudioUnlock() {
+  let done = false;
   const unlock = () => {
+    // The heavy unlock (silent loop, speech engine, buffer) runs ONCE. Later taps only wake a suspended context.
+    // (It used to run on every tap, which kept waking the speech engine and made phones stutter.)
+    if (done) { try { if (ctx && ctx.state !== 'running') ctx.resume(); } catch (e) { /* ignore */ } return; }
+    done = true;
     try {
       if (navigator.audioSession) navigator.audioSession.type = 'playback';
       initAudio();
