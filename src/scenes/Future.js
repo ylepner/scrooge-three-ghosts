@@ -5,7 +5,7 @@ import { GROUND_Y, L3 } from '../config.js';
 import { wordsForRound3, distractors } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
-import { h, clearUI, root } from '../ui/dom.js';
+import { h, clearUI, closeSlot, root } from '../ui/dom.js';
 import { showInstructions } from '../ui/menus.js';
 import { pauseGame } from '../ui/pause.js';
 import { session } from '../session.js';
@@ -99,8 +99,10 @@ export default class Future extends Phaser.Scene {
   talk() {
     const wait = (ms) => new Promise((res) => this.time.delayedCall(ms, res));
     const say = (fn, ms) => { fn(); return wait(ms + 350); };
-    const scrooge = (text, ms) => say(() => bubble(this, SCROOGE_X + 6, FEET - 70, text, ms, { w: 190 }), ms);
-    const ghost = (text, ms) => say(() => bubble(this, this.ghost.x - 10, FEET - 128, text, ms, { w: 190, fill: 0x1a1a2a, stroke: 0x7a8ab8, color: '#dfe6ff' }), ms);
+    this.talkBits = [];                                              // bubbles and coins to clear on skip
+    this.buildSkipButton();
+    const scrooge = (text, ms) => say(() => this.talkBits.push(bubble(this, SCROOGE_X + 6, FEET - 70, text, ms, { w: 190 })), ms);
+    const ghost = (text, ms) => say(() => this.talkBits.push(bubble(this, this.ghost.x - 10, FEET - 128, text, ms, { w: 190, fill: 0x1a1a2a, stroke: 0x7a8ab8, color: '#dfe6ff' })), ms);
     (async () => {
       this.cameras.main.shake(400, 0.003);
       await wait(1700);                                              // the ghost glides in
@@ -112,9 +114,35 @@ export default class Future extends Phaser.Scene {
       await ghost('But it changes nothing.', 2300);
       await this.riseGrave();                                        // and an open grave appears on the left
       await wait(500);
-      this.shout();                                                  // and the hunt begins
-      this.phase = 'wait'; this.timer = 0.9; this.scareT = 3.5;
+      this.startHunt();
     })();
+  }
+
+  startHunt() {
+    if (this.phase !== 'talk') return;                               // only once
+    closeSlot('skip');
+    this.shout();
+    this.phase = 'wait'; this.timer = 0.9; this.scareT = 3.5;
+  }
+
+  buildSkipButton() {
+    const b = h('button', 'skip-btn', 'skip dialog');                 // quiet on purpose: the scene is worth watching
+    b.type = 'button'; b.dataset.slot = 'skip';
+    b.addEventListener('click', () => { if (this.phase === 'talk' && !this.paused) this.skipTalk(); });
+    root().appendChild(b);
+  }
+
+  // Jump to the end of the opening scene: money gone, grave open, the hunt begins.
+  skipTalk() {
+    this.time.removeAllEvents(); this.time.clearPendingEvents();     // the waiting dialogue never continues
+    this.talkBits.forEach((o) => { this.tweens.killTweensOf(o); o.destroy(); });
+    this.talkBits = [];
+    this.tweens.killTweensOf([this.hole, this.tomb, this.tombText, this.holeGlow]);
+    this.hole.setScale(1.15).setAlpha(1);
+    this.tomb.setAlpha(1).y = FEET + 2;
+    this.tombText.setAlpha(1);
+    this.gold = 0; this.trembling = true; this.graveUp = true; this.graveReady = true;
+    this.startHunt();
   }
 
   // the grave opens: tombstone rises, dark pit with a sickly green glow
@@ -138,6 +166,7 @@ export default class Future extends Phaser.Scene {
       const total = this.gold, n = 8, chunk = Math.ceil(total / n);
       for (let i = 0; i < n; i++) {
         const c = this.add.image(SCROOGE_X + 14, FEET - 34, 'coin').setScale(1.8).setDepth(30);
+        this.talkBits.push(c);
         const tx = this.ghost.x - 14 + Phaser.Math.Between(-10, 10);
         this.tweens.add({ targets: c, x: tx, duration: 900, delay: i * 200, ease: 'Sine.easeInOut' });
         this.tweens.add({ targets: c, y: FEET - 96, duration: 450, delay: i * 200, ease: 'Sine.easeOut', yoyo: true,
