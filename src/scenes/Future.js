@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop, bubble } from '../ui.js';
+import { setupCam, txt, pop, bubble, NUM_FONT } from '../ui.js';
+import { HD_SCALE, GHOST_FRAMES } from '../art-hd.js';
 import { buildWorld } from '../world.js';
 import { GROUND_Y, L3 } from '../config.js';
 import { wordsForRound3, distractors } from '../words.js';
@@ -27,7 +28,7 @@ export default class Future extends Phaser.Scene {
     setupCam(this);
     clearUI();
     this.world = buildWorld(this, '_f');
-    this.world.snow.setAlpha(0.5);
+    this.world.snow.setAlpha(0.5); this.world.snowNear.setAlpha(0.4);
 
     // ----- state -----
     this.running = false; this.paused = false;
@@ -41,8 +42,9 @@ export default class Future extends Phaser.Scene {
 
     // ----- sprites -----
     this.aura = this.add.image(0, 0, 'glowBlue').setScale(7).setAlpha(0.1).setDepth(7).setBlendMode(1);
-    this.ghost = this.add.sprite(GHOST_FAR, FEET + 4, 'gf0').setOrigin(0.5, 1).setScale(5.2).setDepth(9);
-    this.player = this.add.sprite(SCROOGE_X, FEET + 2, 'sc1').setOrigin(0.5, 1).setScale(3).setDepth(10);
+    this.ghost = this.add.sprite(GHOST_FAR, FEET + 4, 'hf0').setOrigin(0.56, 1).setScale(HD_SCALE).setDepth(9);
+    this.player = this.add.sprite(SCROOGE_X, FEET + 2, 'hs_i').setOrigin(0.5, 1).setScale(HD_SCALE).setDepth(10);
+    this.add.image(SCROOGE_X, FEET + 1, 'shadow_hd').setDepth(8);
     // open grave with a tombstone (it appears during the opening scene)
     this.tomb = this.add.image(44, FEET + 2, 'tomb').setOrigin(0.5, 1).setScale(2.2).setDepth(5).setAlpha(0);
     this.tombText = txt(this, 44, FEET - 50, 'R.I.P.\nEBENEZER\nSCROOGE', 7, '#2a2e40', { ox: 0.5, oy: 0.5, st: 0, align: 'center' }).setDepth(6).setAlpha(0);
@@ -68,10 +70,10 @@ export default class Future extends Phaser.Scene {
   }
 
   buildHud() {
-    this.scoreText = txt(this, 12, 8, 'SCORE 0', 16, '#c8d6ff', { stroke: '#02030a' }).setDepth(50);
+    this.scoreText = txt(this, 12, 8, 'SCORE 0', 18, '#c8d6ff', { stroke: '#02030a', font: NUM_FONT }).setDepth(50);
     this.add.image(160, 17, 'coin').setScale(1.8).setDepth(50);
-    this.goldText = txt(this, 172, 8, 'x 0', 16, '#ffe27a', { stroke: '#02030a' }).setDepth(50);
-    this.countText = txt(this, 12, 30, '', 12, '#9fb0d8', { stroke: '#02030a', st: 2 }).setDepth(50);
+    this.goldText = txt(this, 172, 8, 'x 0', 18, '#ffe27a', { stroke: '#02030a', font: NUM_FONT }).setDepth(50);
+    this.countText = txt(this, 12, 30, '', 14, '#b9c7ea', { stroke: '#02030a', font: NUM_FONT }).setDepth(50);
     this.panel = this.add.graphics().setDepth(48).setAlpha(0);
     this.panel.fillStyle(0x000000, 0.35); this.panel.fillRoundedRect(14, 62, 332, 70, 10);
     this.panel.fillStyle(0xdcd0b0, 1); this.panel.fillRoundedRect(12, 58, 332, 70, 10);
@@ -275,7 +277,7 @@ export default class Future extends Phaser.Scene {
       this.score += L3.SCORE_RIGHT + bonus;
       this.threat = Math.max(0.05, this.threat + L3.THREAT_RIGHT);
       sfx.play('good');
-      pop(this, 180, 300, `+${L3.SCORE_RIGHT + bonus}`, '#9be29b');
+      pop(this, 180, 300, `+${L3.SCORE_RIGHT + bonus}`, '#9be29b', { font: NUM_FONT });
       this.banner('You remembered it!', '#b6ffb0');
       this.cameras.main.flash(160, 190, 210, 255);
     } else {
@@ -427,7 +429,7 @@ export default class Future extends Phaser.Scene {
       }
       if (p >= 1) { this.act = null; this.ghost.setCrop(); }
     }
-    this.ghost.setTexture('gf' + (Math.floor(time / 380) % 2)).setFlipX(face < 0).setAlpha(alpha);
+    this.ghost.setTexture('hf' + (Math.floor(time / 190) % GHOST_FRAMES)).setFlipX(face < 0).setAlpha(alpha);
     this.ghost.x = gx; this.ghost.y = gy;
     this.aura.setPosition(gx - face * 6, gy - 70).setAlpha((0.05 + this.shownThreat * 0.18) * alpha);
     this.dark.setAlpha(0.18 + this.shownThreat * 0.3);
@@ -439,7 +441,7 @@ export default class Future extends Phaser.Scene {
     this.player.x = SCROOGE_X + shake;
     this.player.y = FEET + 2 - (this.hurtT > 0 ? Math.abs(Math.sin(this.hurtT * 9)) * 14 : 0);
     this.player.setFlipX(face < 0);
-    this.player.setTexture(this.hurtT > 0 || (this.phase === 'between' && !this.answers[this.answers.length - 1]?.correct) ? 'sc_h' : 'sc1');
+    this.player.setTexture(this.hurtT > 0 || (this.phase === 'between' && !this.answers[this.answers.length - 1]?.correct) ? 'hs_h' : 'hs_i');
     this.scoreText.setText('SCORE ' + this.score);
     this.goldText.setText('x ' + this.gold);
   }

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop } from '../ui.js';
+import { setupCam, txt, pop, NUM_FONT } from '../ui.js';
+import { FAR_H, HD_SCALE, paintPage } from '../art-hd.js';
 import { GROUND_Y, JOY } from '../config.js';
 import { CHRISTMAS, idOf } from '../christmas.js';
 import { store } from '../storage.js';
@@ -28,10 +29,12 @@ export default class Joy extends Phaser.Scene {
     this.houses = []; this.gifts = []; this.nextX = -40; this.chimneyCount = 0; this.goldenMade = 0; this.reveal = null;
 
     // ----- scenery -----
+    paintPage('_j');
     this.add.image(0, 0, 'sky_j').setOrigin(0, 0).setDepth(0);
-    this.far = this.add.tileSprite(0, GROUND_Y - 235, 360, 200, 'far_j').setOrigin(0, 0).setDepth(1);
+    this.far = this.add.tileSprite(0, GROUND_Y - 35 - FAR_H, 360, FAR_H, 'far_j').setOrigin(0, 0).setDepth(1);
     this.clouds = [0, 1, 2, 3].map((i) => this.add.image(60 + i * 100, 70 + (i % 2) * 60, 'cloud').setScale(Phaser.Math.FloatBetween(1.2, 1.8)).setAlpha(0.9).setDepth(2));
-    this.street = this.add.tileSprite(0, BASE - 4, 360, 640 - GROUND_Y + 40, 'ground_j').setOrigin(0, 0).setDepth(4);
+    this.street = this.add.tileSprite(0, GROUND_Y, 360, 640 - GROUND_Y, 'road_j').setOrigin(0, 0).setDepth(4);
+    this.bank = this.add.tileSprite(0, 604, 360, 40, 'bank_j').setOrigin(0, 0).setDepth(33);
     this.snow = this.add.particles(0, -10, 'flake', {
       x: { min: 0, max: 400 }, lifespan: 6500, speedY: { min: 30, max: 70 }, speedX: { min: -30, max: -8 },
       scale: { min: 1, max: 2.2 }, alpha: { min: 0.6, max: 1 }, frequency: 80, quantity: 1,
@@ -41,8 +44,8 @@ export default class Joy extends Phaser.Scene {
     // ----- sleigh with Scrooge -----
     this.sleigh = this.add.container(JOY.SLEIGH_X, JOY.SLEIGH_Y).setDepth(20);
     const body = this.add.image(0, 0, 'sleigh').setOrigin(0.5, 0.5).setScale(1.8);
-    const scr = this.add.sprite(-10, 8, 'sc1').setOrigin(0.5, 1).setScale(2.1);
-    scr.setCrop(0, 0, 12, 13);
+    const scr = this.add.sprite(-8, 22, 'hs_i').setOrigin(0.5, 1).setScale(HD_SCALE);
+    scr.setCrop(0, 0, 38, 32);
     this.sleigh.add([scr, body]);
     this.ring = this.add.ellipse(0, JOY.CHIMNEY_Y - 4, 46, 14).setStrokeStyle(3, 0xffd84a, 0.9).setDepth(25);
     this.arrow = txt(this, 0, JOY.CHIMNEY_Y - 34, 'TAP!', 14, '#7a1a2b', { ox: 0.5, oy: 0.5, stroke: '#fff6dc', st: 4 }).setDepth(26).setAlpha(0);
@@ -63,11 +66,11 @@ export default class Joy extends Phaser.Scene {
   buildHud() {
     const ink = '#7a1a2b', edge = '#fff6dc';
     this.add.image(20, 20, 'star').setScale(1.8).setDepth(50);
-    this.starText = txt(this, 36, 9, 'x 0', 18, ink, { stroke: edge, st: 4 }).setDepth(50);
+    this.starText = txt(this, 36, 9, 'x 0', 18, ink, { stroke: edge, st: 4, font: NUM_FONT }).setDepth(50);
     this.add.rectangle(12, 48, 160, 7, 0xffffff, 0.6).setOrigin(0, 0.5).setDepth(50);
     this.bar = this.add.rectangle(12, 48, 1, 7, 0xd8322e).setOrigin(0, 0.5).setDepth(51);
     this.add.image(186, 48, 'gift0').setScale(1.2).setDepth(50);
-    this.wordCount = txt(this, 196, 41, `0/${JOY.WORDS}`, 12, ink, { stroke: edge, st: 3 }).setDepth(50);
+    this.wordCount = txt(this, 196, 41, `0/${JOY.WORDS}`, 14, ink, { stroke: edge, st: 3, font: NUM_FONT }).setDepth(50);
   }
 
   buildControls() {
@@ -147,7 +150,7 @@ export default class Joy extends Phaser.Scene {
     }
     const star = this.add.image(chim.x, JOY.CHIMNEY_Y - 10, 'star').setScale(1.8).setDepth(80);
     this.tweens.add({ targets: star, x: 20, y: 20, duration: 700, ease: 'Cubic.easeIn', onComplete: () => star.destroy() });
-    pop(this, chim.x, JOY.CHIMNEY_Y - 40, perfect ? `Perfect! +${gain}` : `+${gain}`, '#d8322e');
+    pop(this, chim.x, JOY.CHIMNEY_Y - 40, perfect ? `Perfect! +${gain}` : `+${gain}`, '#d8322e', { font: NUM_FONT });
     if (o.golden && !o.used) { o.used = true; o.halo?.destroy(); o.star?.destroy(); this.showPicture(this.words[this.wordIdx++]); }
   }
 
@@ -212,7 +215,7 @@ export default class Joy extends Phaser.Scene {
     const V = this.running && !this.paused ? this.speed() * k : (this.running ? 0 : 60);
     const wdt = dt * k;
     this.far.tilePositionX += V * dt * 0.1;
-    this.street.tilePositionX += V * dt;
+    this.street.tilePositionX += V * dt; this.bank.tilePositionX += V * dt * 1.35;
     this.clouds.forEach((c, i) => { c.x -= (6 + i * 3) * dt + V * dt * 0.05; if (c.x < -60) c.x = 430; });
     this.houses = this.houses.filter((o) => {
       o.spr.x -= V * dt;

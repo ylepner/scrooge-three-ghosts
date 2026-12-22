@@ -30,35 +30,6 @@ function rng(seed) {
   return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 }
 
-const mirror = (rows) => rows.map((r) => [...r].reverse().join(''));
-
-// ---------- Scrooge: 12x18, side view facing right ----------
-const S_HEAD = ['...KKKKKK...', '...KKKKKK...', '..KKKKKKKK..', '...HSSSSS...', '...HSSSDS...', '...HSSSSS...', '....SSSS....'];
-const S_TORSO = ['...YYYYYY...', '..SCCCCCCS..', '..SCCCCCC...', '...CCCCCC...', '...CCCCCC...'];
-const LEGS_A = ['...PP..PP...', '..PP....PP..', '.PP......PP.', '.PP......kkk', 'kkk.........', '............'];
-const LEGS_B = ['....PPPP....', '....PP.PP...', '....PP.PP...', '....PP.PP...', '...kkk.kkk..', '............'];
-const LEGS_J = ['..PPP..PPP..', '.PPP....PP..', '.kkk....kkk.', '............', '............', '............'];
-
-function scrooge(scene) {
-  const pal = { K: '#1b1620', H: '#d8d8d8', S: '#f0c59a', D: '#111111', Y: '#d4a72c', C: '#6b1a2b', P: '#2a2a3a', k: '#1b1620' };
-  [LEGS_A, LEGS_B, mirror(LEGS_A), LEGS_B].forEach((legs, i) => pixels(scene, `sc${i}`, [...S_HEAD, ...S_TORSO, ...legs], pal));
-  pixels(scene, 'sc_j', [...S_HEAD, ...S_TORSO, ...LEGS_J], pal);
-  // stumble pose: leaning, hat askew
-  pixels(scene, 'sc_h', [...S_HEAD, ...S_TORSO, ...LEGS_B], { ...pal, C: '#c24a5a', S: '#ffd9bd' });
-}
-
-// ---------- Ghost of Christmas Past: flame-crowned, pale robe ----------
-const G_TOP = [
-  '.....YYY......', '....YWWWY.....', '...YWWWWWY....', '....YWWWY.....', '.....YYY......',
-  '....LLLLL.....', '....LLLDL.....', '....LLLLL.....',
-  '...WWWWWWW....', '..WWWWWWWWLL..', '..WWWWWWWWWL..', '.WWWWWWWWWW...', '.WWWWWWWWWW...', '.WWWWWWWWWW...', '..WWWWWWWW....', '..WWWWWWWW....',
-];
-function ghostPast(scene) {
-  const pal = { Y: '#ffe9a0', W: '#e8f1ff', L: '#cfe3ff', D: '#2a3a66' };
-  pixels(scene, 'gp0', [...G_TOP, '.WW.WW.WW.WW..', '.W..W..W..W...'], pal);
-  pixels(scene, 'gp1', [...G_TOP, '..WW.WW.WW.WW.', '...W..W..W..W.'], pal);
-}
-
 function props(scene) {
   pixels(scene, 'crate', [
     'WWWWWWWWWWWWWW', 'BBBBBBBBBBBBBB', 'BDBBBBBBBBBBDB', 'BBDBBBBBBBBDBB', 'BBBDBBBBBBDBBB', 'BBBBDBBBBDBBBB',
@@ -96,45 +67,6 @@ function glow(scene) {
 
 // ---------- backgrounds (360 wide tiles that repeat seamlessly) ----------
 export const GROUND_Y = 470;
-
-function sky(scene, key = 'sky', bands = ['#070a22', '#0a0e2c', '#0e1334', '#131a3e', '#1a2148', '#232a52', '#2e3158', '#3a385e'], moon = true, stars = true) {
-  canvasTex(scene, key, 360, 640, (c) => {
-    const bh = Math.ceil(GROUND_Y / bands.length);
-    bands.forEach((col, i) => { c.fillStyle = col; c.fillRect(0, i * bh, 360, bh); });
-    c.fillStyle = bands[bands.length - 1]; c.fillRect(0, GROUND_Y, 360, 640 - GROUND_Y);
-    const r = rng(7);
-    for (let i = 0; i < (stars ? 70 : 0); i++) {
-      c.fillStyle = r() > 0.8 ? '#fff3b0' : (moon ? '#c8d0ff' : '#ffe0f0');
-      c.fillRect(Math.floor(r() * 360), Math.floor(r() * 300), 1, 1);
-    }
-    if (moon) {
-      c.fillStyle = '#f6f0d0'; c.beginPath(); c.arc(285, 70, 20, 0, 7); c.fill();
-      c.fillStyle = bands[1]; c.beginPath(); c.arc(294, 64, 18, 0, 7); c.fill();
-    }
-  });
-}
-
-function farTown(scene, key = 'far', body = '#151a42', roof = '#10153a', lit = '#d99a3c') {
-  canvasTex(scene, key, 360, 200, (c) => {
-    const r = rng(11);
-    let x = 0;
-    const widths = [50, 40, 60, 45, 55, 50, 60];
-    widths.forEach((w, i) => {
-      const h = 70 + Math.floor(r() * 80);
-      c.fillStyle = body; c.fillRect(x, 200 - h, w, h);
-      // pointed roof
-      c.fillStyle = roof;
-      for (let k = 0; k < 10; k++) c.fillRect(x + k * 2 + (i % 2) * 2, 200 - h - k, w - (k * 4) - (i % 2) * 4 > 4 ? w - k * 4 : 4, 1);
-      for (let wy = 200 - h + 14; wy < 190; wy += 16) {
-        for (let wx = x + 7; wx < x + w - 8; wx += 14) {
-          c.fillStyle = r() > 0.55 ? lit : roof; c.fillRect(wx, wy, 5, 7);
-        }
-      }
-      x += w;
-    });
-    c.fillStyle = body; c.fillRect(x, 150, 360 - x, 50);
-  });
-}
 
 const PAST_HOUSES = [
   { w: 80, brick: '#5b1a2e', trim: '#d4a72c' }, { w: 70, brick: '#2d4a3c', trim: '#f3e6c4' },
@@ -198,46 +130,14 @@ function nearStreet(scene, key = 'near', houses = PAST_HOUSES, festive = false, 
   ], { Y: '#a67c00', W: '#fff3b0', K: '#1f2030' });
 }
 
-function groundTile(scene, key = 'ground', base = '#4a4e72', a = '#5a5f86', b2 = '#3e4266') {
-  canvasTex(scene, key, 360, 640 - GROUND_Y + 220, (c, w, h) => {
-    const r = rng(5);
-    c.fillStyle = '#eef3ff'; c.fillRect(0, 0, w, 10);
-    c.fillStyle = '#c6d4f0'; c.fillRect(0, 10, w, 4);
-    c.fillStyle = base; c.fillRect(0, 14, w, h - 14);
-    for (let y = 18; y < h; y += 12) {
-      for (let x = ((y / 12) % 2) * 9; x < w; x += 18) {
-        c.fillStyle = r() > 0.5 ? a : b2;
-        c.fillRect(x + 1, y, 16, 10);
-        c.fillStyle = '#e8eefc'; if (r() > 0.7) c.fillRect(x + 3, y, 8, 2);
-      }
-    }
-    // snow lumps on the edge
-    c.fillStyle = '#ffffff';
-    for (let x = 0; x < w; x += 24) c.fillRect(x + Math.floor(r() * 10), 7, 10 + Math.floor(r() * 8), 4);
-  });
-}
-
 export function buildTextures(scene) {
-  scrooge(scene);
-  ghostPast(scene);
   props(scene);
   glow(scene);
-  sky(scene);
-  farTown(scene);
   nearStreet(scene);
-  groundTile(scene);
   // ---- Christmas Present: warm, colourful, festive ----
-  sky(scene, 'sky_p', ['#4a43b0', '#6a4cb8', '#8a55b8', '#aa5fb0', '#c96aa6', '#e57c98', '#f79a88', '#ffc27a'], false);
-  farTown(scene, 'far_p', '#7a4a9a', '#64397f', '#ffe08a');
   nearStreet(scene, 'near_p', PRESENT_HOUSES, true);
-  groundTile(scene, 'ground_p', '#8a6a9a', '#9d7fae', '#76588a');
-  ghostPresent(scene);
   // ---- Christmas Yet to Come: dark, cold, foggy ----
-  sky(scene, 'sky_f', ['#03040c', '#04060f', '#050813', '#070a18', '#0a0d1e', '#0c1124', '#0f152a', '#121a30'], false);
-  farTown(scene, 'far_f', '#0b0f20', '#080b18', '#2a3a5a');
   nearStreet(scene, 'near_f', FUTURE_HOUSES, false, '#5f7fb0', 0.2);
-  groundTile(scene, 'ground_f', '#22263c', '#2b3050', '#1b1f33');
-  ghostFuture(scene);
   graveArt(scene);
   joyArt(scene);
   iconArt(scene);
@@ -487,9 +387,6 @@ function iconArt2(scene) {
 
 // ---------- bonus round: bright Christmas morning, rooftops, sleigh, gifts ----------
 function joyArt(scene) {
-  sky(scene, 'sky_j', ['#6db8ee', '#82c4f0', '#98d0f2', '#b0dbf4', '#c8e6f5', '#e0eff2', '#f5f0e0', '#ffeec8'], false, false);
-  farTown(scene, 'far_j', '#b9c8ec', '#a3b2dc', '#fff0b0');
-  groundTile(scene, 'ground_j', '#dfe8f8', '#e9f0fc', '#cfdcf2');
   pixels(scene, 'star', ['.....YY.....', '.....YY.....', '....YYYY....', 'YYYYYWYYYYYY', '.YYYYYYYYYY.', '..YYYYYYYY..', '...YYYYYY...', '..YYYYYYYY..', '..YYY..YYY..', '.YYY....YYY.', '.YY......YY.'], { Y: '#ffd84a', W: '#fff8c0' });
   const gifts = [['#d8322e', '#ffd84a'], ['#1f8a4a', '#d8322e'], ['#3f7fd0', '#ffffff'], ['#a14fb0', '#ffd84a']];
   gifts.forEach(([B, R], i) => pixels(scene, 'gift' + i, [
@@ -557,31 +454,3 @@ const FUTURE_HOUSES = [
   { w: 80, brick: '#1c2238', trim: '#3a4566' }, { w: 70, brick: '#1a2a2c', trim: '#3a4a56' },
   { w: 90, brick: '#2a1c2a', trim: '#4a3a5a' }, { w: 60, brick: '#1c2030', trim: '#3a4566' }, { w: 60, brick: '#24202e', trim: '#3a4566' },
 ];
-
-// ---------- Ghost of Christmas Yet to Come: tall, hooded, one pale pointing hand ----------
-function ghostFuture(scene) {
-  const row = (off, str, w = 18) => '.'.repeat(off) + str + '.'.repeat(w - off - str.length);
-  const top = [
-    row(6, 'HHHHHH'), row(5, 'HKKKKKKH'), row(4, 'HKKFFFFKKH'), row(4, 'HKFeFFeFKH'), row(4, 'HKFFFFFFKH'), row(4, 'HKKFFFFKKH'),
-    row(4, 'KKKKKKKKKK'), row(3, 'KKKKKKKKKKKK'), row(0, 'PPPPPPKKKKKKKKKKKK'), row(0, 'kkkkKKKKKKKKKKKKKK'),
-    row(2, 'KKKKKKKKKKKKKKKK'), row(2, 'KKKkKKKKKKKKkKKK'),
-    ...Array(4).fill(row(1, 'KKKKKKKKKKKKKKKKK')), ...Array(6).fill(row(0, 'KKKKKKKKKKKKKKKKKK')),
-  ];
-  const pal = { H: '#4a4a62', K: '#0b0b14', k: '#1a1a26', F: '#000000', e: '#8a9aff', P: '#cfd6e6' };
-  pixels(scene, 'gf0', [...top, 'KKK.KKK.KKK.KKK.KK'], pal);
-  pixels(scene, 'gf1', [...top, 'KK.KKK.KKK.KKK.KKK'], pal);
-}
-
-// ---------- Ghost of Christmas Present: jolly, green robe, holly crown ----------
-function ghostPresent(scene) {
-  const center = (r, w = 18) => r.padStart(Math.floor((w + r.length) / 2), '.').padEnd(w, '.');
-  const rows = [
-    '..H.HRHH.H..', '.HHHRHHRHHH.', '..BBBBBBBB..', '.BBSSSSSSBB.', '.BBSDSSDSBB.', '.BBSSSSSSBB.', '.BBBSSSSBBB.', '..BBBBBBBB..', '...BBBBBB...',
-  ].map((r) => center(r));
-  rows.push(...[
-    '..WWWWWWWWWWWWWW..', '..GGGGGGGGGGGGGG..', '.GGGGGGGGGGGGGGGG.', '.GGGGGGGGGGGGGGGG.', '.GGGgGGGGGGGGgGGG.',
-    '.GGGGGGYYYYGGGGGG.', '.GGGGGGGGGGGGGGGG.', 'GGGGGGGGGGGGGGGGGG', 'GGGGGGGGGGGGGGGGGG', 'GGgGGGGGGGGGGGgGGG', 'WWWWWWWWWWWWWWWWWW',
-  ]);
-  const pal = { H: '#1f8a3a', R: '#d8322e', B: '#8a4a1a', S: '#f0c59a', D: '#222222', W: '#f4f8ff', G: '#2f8f4f', g: '#1f6a3a', Y: '#f0cf6a' };
-  pixels(scene, 'gpres', rows, pal);
-}

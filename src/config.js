@@ -11,7 +11,7 @@ export const L1 = {
   COINS_LOST: 3,         // coins Scrooge drops when the ghost catches him (no question)
   QUESTION_AT: [0.1, 0.28, 0.46, 0.64, 0.82], // share of the run when each scripted lunge starts (jump or throw a coin to escape)
   QMARK_AT: [0.17, 0.24, 0.35, 0.42, 0.53, 0.6, 0.72, 0.9], // question-mark blocks arrive between the lunges (jump to hit one)
-  QMARK_Y: 72,                                // height above the ground (reachable only by jumping)
+  QMARK_Y: 82,                                // height above the ground (reachable only by jumping)
   SCORE_QMARK: 50, COINS_QMARK: 2,
   LUNGE_WINDUP: 0.5,     // seconds the ghost pulls back before a lunge (the warning)
   LUNGE_FROM: 110,       // it always starts at least this far away, so there is time to react

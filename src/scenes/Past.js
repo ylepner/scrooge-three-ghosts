@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop } from '../ui.js';
+import { setupCam, txt, pop, NUM_FONT } from '../ui.js';
+import { HD_SCALE, RUN_FRAMES, GHOST_FRAMES } from '../art-hd.js';
 import { buildWorld } from '../world.js';
 import { W, GROUND_Y, PLAYER_X, L1 } from '../config.js';
 import { wordsForRound1 } from '../words.js';
@@ -45,9 +46,14 @@ export default class Past extends Phaser.Scene {
     this.prevBest = store.bestOf('past');
 
     // ----- sprites -----
-    this.ghostGlow = this.add.image(0, 0, 'glowBlue').setScale(5).setAlpha(0.6).setDepth(8).setBlendMode(1);
-    this.ghost = this.add.sprite(0, 0, 'gp0').setOrigin(0.5, 1).setScale(3.4).setDepth(9).setAlpha(0.92);
-    this.player = this.add.sprite(PLAYER_X, FEET, 'sc0').setOrigin(0.5, 1).setScale(3).setDepth(10);
+    this.ghostGlow = this.add.image(0, 0, 'glowBlue').setScale(5).setAlpha(0.38).setDepth(8).setBlendMode(1);
+    this.ghost = this.add.sprite(0, 0, 'hg0').setOrigin(0.58, 1).setScale(HD_SCALE).setDepth(9).setAlpha(0.95);
+    this.wisps = this.add.particles(0, 0, 'wisp_hd', {
+      x: { min: -22, max: 8 }, y: { min: -70, max: -6 }, lifespan: 900, speedX: { min: -70, max: -25 }, speedY: { min: -14, max: 14 },
+      scale: { start: 1.1, end: 0.2 }, alpha: { start: 0.55, end: 0 }, frequency: 70, blendMode: 'ADD',
+    }).setDepth(8);
+    this.shadow = this.add.image(PLAYER_X, FEET + 1, 'shadow_hd').setDepth(7);
+    this.player = this.add.sprite(PLAYER_X, FEET, 'hs0').setOrigin(0.5, 1).setScale(HD_SCALE).setDepth(10);
     this.danger = this.add.rectangle(180, 320, 360, 640, 0xa01030, 0).setDepth(40);
 
     this.buildHud();
@@ -64,15 +70,15 @@ export default class Past extends Phaser.Scene {
 
   // ---------------------------------------------------------------- HUD
   buildHud() {
-    this.scoreText = txt(this, 12, 10, 'SCORE 0', 16, '#f0cf6a').setDepth(50);
+    this.scoreText = txt(this, 12, 10, 'SCORE 0', 18, '#f0cf6a', { font: NUM_FONT }).setDepth(50);
     this.add.image(18, 40, 'coin').setScale(1.8).setDepth(50);
-    this.coinText = txt(this, 32, 32, 'x 3', 15, '#f3e6c4').setDepth(50);
+    this.coinText = txt(this, 32, 32, 'x 3', 17, '#f3e6c4', { font: NUM_FONT }).setDepth(50);
     this.add.rectangle(12, 66, 160, 7, 0x000000, 0.45).setOrigin(0, 0.5).setDepth(50);
     this.progress = this.add.rectangle(12, 66, 1, 7, 0xd4a72c).setOrigin(0, 0.5).setDepth(51);
-    txt(this, 178, 66, 'DAWN', 10, '#c8d0ff', { oy: 0.5, st: 2 }).setDepth(50);
+    txt(this, 178, 66, 'DAWN', 13, '#e2e7ff', { oy: 0.5 }).setDepth(50);
     this.add.rectangle(12, 82, 160, 7, 0x000000, 0.45).setOrigin(0, 0.5).setDepth(50);
     this.dangerBar = this.add.rectangle(12, 82, 1, 7, 0x9fd0ff).setOrigin(0, 0.5).setDepth(51);
-    txt(this, 178, 82, 'GHOST', 10, '#c8d0ff', { oy: 0.5, st: 2 }).setDepth(50);
+    txt(this, 178, 82, 'GHOST', 13, '#e2e7ff', { oy: 0.5 }).setDepth(50);
   }
 
   buildControls() {
@@ -82,8 +88,8 @@ export default class Past extends Phaser.Scene {
       g.fillStyle(0x000000, 0.35); g.fillCircle(2, 4, 40);
       g.fillStyle(color, 0.95); g.fillCircle(0, 0, 40);
       g.lineStyle(3, 0xd4a72c, 1); g.strokeCircle(0, 0, 40);
-      const t = txt(this, 0, -6, label, 15, '#f3e6c4', { ox: 0.5, oy: 0.5 });
-      const k = txt(this, 0, 14, hint, 10, '#f0cf6a', { ox: 0.5, oy: 0.5, st: 2 });
+      const t = txt(this, 0, -6, label, 16, '#f3e6c4', { ox: 0.5, oy: 0.5 });
+      const k = txt(this, 0, 14, hint, 12, '#f0cf6a', { ox: 0.5, oy: 0.5, st: 2 });
       c.add([g, t, k]);
       return c;
     };
@@ -182,7 +188,7 @@ export default class Past extends Phaser.Scene {
       this.answers.push({ form: word.form, correct });
       if (correct) {
         this.addScore(L1.SCORE_QMARK); this.coins += L1.COINS_QMARK;
-        pop(this, PLAYER_X, this.py - 70, `+${L1.SCORE_QMARK}  +${L1.COINS_QMARK} coins`, '#ffe27a');
+        pop(this, PLAYER_X, this.py - 70, `+${L1.SCORE_QMARK}  +${L1.COINS_QMARK} coins`, '#ffe27a', { font: NUM_FONT });
       }
       this.inv = Math.max(this.inv, 1.2);
       this.paused = false;
@@ -218,7 +224,7 @@ export default class Past extends Phaser.Scene {
     this.lunge = null; this.gap = L1.AFTER_DODGE; this.inv = Math.max(this.inv, 0.6);
     this.addScore(L1.SCORE_DODGE);
     sfx.play('whoosh'); this.sparks(PLAYER_X, this.py - 10, 8);
-    pop(this, PLAYER_X + 20, this.py - 70, `Missed me! +${L1.SCORE_DODGE}`, '#9be29b');
+    pop(this, PLAYER_X + 20, this.py - 70, `Missed me! +${L1.SCORE_DODGE}`, '#9be29b', { font: NUM_FONT });
   }
 
   // The ghost has Scrooge: no question, he just drops some coins and the chase goes on.
@@ -247,6 +253,7 @@ export default class Past extends Phaser.Scene {
     this.addScore(L1.SCORE_FINISH);
     sfx.play('win');
     this.cameras.main.flash(600, 255, 230, 160);
+    this.wisps.stop();
     this.tweens.add({ targets: [this.ghost, this.ghostGlow], alpha: 0, duration: 1200 });
     const t = txt(this, 180, 240, 'The ghost fades away\nat first light...', 20, '#ffe9a0', { ox: 0.5, oy: 0.5, align: 'center' }).setDepth(90);
     this.tweens.add({ targets: t, alpha: 0, delay: 1800, duration: 500 });
@@ -299,7 +306,7 @@ export default class Past extends Phaser.Scene {
       if (c.x < -20) { c.spr.destroy(); return false; }
       if (Math.abs(c.x - PLAYER_X) < 18 && Math.abs(c.y - (this.py - 22)) < 28) {
         this.coins += 1; this.addScore(L1.SCORE_COIN); store.coin('collect');
-        sfx.play('coin'); this.sparks(c.x, c.y, 4); pop(this, c.x, c.y - 12, `+${L1.SCORE_COIN}`, '#ffe27a');
+        sfx.play('coin'); this.sparks(c.x, c.y, 4); pop(this, c.x, c.y - 12, `+${L1.SCORE_COIN}`, '#ffe27a', { font: NUM_FONT });
         c.spr.destroy(); return false;
       }
       return true;
@@ -352,18 +359,21 @@ export default class Past extends Phaser.Scene {
   animate(time) {
     // runner pose
     if (this.running && !this.paused) {
-      if (!this.onGround) this.player.setTexture('sc_j');
-      else if (this.inv > 0.4 && this.inv < 1.0) this.player.setTexture('sc_h');
-      else this.player.setTexture('sc' + (Math.floor(time / 100) % 4));
+      if (!this.onGround) this.player.setTexture('hs_j');
+      else if (this.inv > 0.4 && this.inv < 1.0) this.player.setTexture('hs_h');
+      else this.player.setTexture('hs' + (Math.floor(time / 80) % RUN_FRAMES));
       this.player.alpha = this.inv > 0 && Math.floor(time / 90) % 2 ? 0.45 : 1;
     }
     this.player.y = this.py + 2;
+    const air = Math.min(1, (FEET - this.py) / 70);
+    this.shadow.setScale(1 - air * 0.45).setAlpha(1 - air * 0.6);
 
     // ghost floats behind, bobbing
     const gx = PLAYER_X - this.gap;
-    this.ghost.setTexture('gp' + (Math.floor(time / 220) % 2));
+    this.ghost.setTexture('hg' + (Math.floor(time / 130) % GHOST_FRAMES));
     this.ghost.x = gx;
     this.ghost.y = FEET - 2 + Math.sin(time / 260) * 5;
+    this.wisps.setPosition(gx, this.ghost.y);
     this.ghostGlow.setPosition(gx + 4, this.ghost.y - 52);
     this.ghostGlow.setScale(5 + Math.sin(time / 150) * 0.2);
 

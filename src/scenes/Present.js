@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop } from '../ui.js';
+import { setupCam, txt, pop, NUM_FONT } from '../ui.js';
+import { HD_SCALE, RUN_FRAMES, GHOST_FRAMES } from '../art-hd.js';
 import { buildWorld } from '../world.js';
 import { GROUND_Y, L2 } from '../config.js';
 import { wordsForRound2, distractors } from '../words.js';
@@ -32,9 +33,10 @@ export default class Present extends Phaser.Scene {
     this.dir = 0;
 
     // ----- sprites -----
-    this.ghost = this.add.sprite(300, 330, 'gpres').setOrigin(0.5, 1).setScale(4.2).setDepth(4).setAlpha(0.96);
-    this.ghostGlow = this.add.image(300, 290, 'glow').setScale(6).setAlpha(0.45).setDepth(3).setBlendMode(1);
-    this.player = this.add.sprite(this.px, FEET, 'sc1').setOrigin(0.5, 1).setScale(3).setDepth(10);
+    this.ghost = this.add.sprite(290, 352, 'hp0').setOrigin(0.5, 1).setScale(2).setDepth(1.6);   // a giant standing behind the houses
+    this.ghostGlow = this.add.image(290, 290, 'glow').setScale(6).setAlpha(0.45).setDepth(1.5).setBlendMode(1);
+    this.player = this.add.sprite(this.px, FEET, 'hs_i').setOrigin(0.5, 1).setScale(HD_SCALE).setDepth(10);
+    this.shadow = this.add.image(this.px, FEET + 1, 'shadow_hd').setDepth(7);
     this.buildHud();
     this.buildControls();
     this.buildPauseButton();
@@ -48,10 +50,10 @@ export default class Present extends Phaser.Scene {
 
   // ---------------------------------------------------------------- HUD
   buildHud() {
-    this.scoreText = txt(this, 12, 8, 'SCORE 0', 16, '#fff2cf', { stroke: '#4a1f5a' }).setDepth(50);
-    this.countText = txt(this, 12, 30, 'WORD 1/' + L2.CHALLENGES, 12, '#fff2cf', { stroke: '#4a1f5a', st: 2 }).setDepth(50);
+    this.scoreText = txt(this, 12, 8, 'SCORE 0', 18, '#fff2cf', { stroke: '#4a1f5a', font: NUM_FONT }).setDepth(50);
+    this.countText = txt(this, 12, 30, 'WORD 1/' + L2.CHALLENGES, 14, '#fff2cf', { stroke: '#4a1f5a', font: NUM_FONT }).setDepth(50);
     this.add.image(160, 17, 'coin').setScale(1.8).setDepth(50);
-    this.goldText = txt(this, 172, 8, 'x 0', 16, '#ffe27a', { stroke: '#4a1f5a' }).setDepth(50);
+    this.goldText = txt(this, 172, 8, 'x 0', 18, '#ffe27a', { stroke: '#4a1f5a', font: NUM_FONT }).setDepth(50);
     // clue panel
     this.panel = this.add.graphics().setDepth(48);
     this.panel.fillStyle(0x000000, 0.25); this.panel.fillRoundedRect(14, 62, 332, 62, 10);
@@ -146,7 +148,7 @@ export default class Present extends Phaser.Scene {
       sfx.play('good');
       setTimeout(() => sfx.voice(wd.entry.form), 250);
       this.sparks(wd.x, wd.y, 10);
-      pop(this, wd.x, wd.y - 20, `+${L2.SCORE_RIGHT}`, '#8af58a');
+      pop(this, wd.x, wd.y - 20, `+${L2.SCORE_RIGHT}`, '#8af58a', { font: NUM_FONT });
       this.gold += L2.GOLD_PER_RIGHT;
       this.flyCoins(wd.x, wd.y);
       this.banner('Brilliant!', '#b6ffb0');
@@ -225,9 +227,10 @@ export default class Present extends Phaser.Scene {
     const dt = Math.min(delta / 1000, 0.05);
     this.world.update(dt, 30);
     // the jolly ghost sways above the rooftops
-    this.ghost.y = 332 + Math.sin(time / 500) * 5;
+    this.ghost.setTexture('hp' + (Math.floor(time / 150) % GHOST_FRAMES));
+    this.ghost.y = 352 + Math.sin(time / 500) * 5;
     this.ghost.rotation = Math.sin(time / 900) * 0.04;
-    this.ghostGlow.setPosition(300, this.ghost.y - 52).setAlpha(0.4 + Math.sin(time / 300) * 0.06);
+    this.ghostGlow.setPosition(286, this.ghost.y - 92).setAlpha(0.4 + Math.sin(time / 300) * 0.06);
     this.scoreText.setText('SCORE ' + this.score);
     this.goldText.setText('x ' + this.goldShown);
     if (!this.running || this.paused) return;
@@ -245,9 +248,9 @@ export default class Present extends Phaser.Scene {
     this.px = Phaser.Math.Clamp(this.px + moved, 24, 336);
     this.moving = Math.abs(moved) > 0.2;
     if (moved) this.facing = Math.sign(moved);
-    this.player.x = this.px; this.player.y = FEET + 2;
+    this.player.x = this.px; this.shadow.x = this.px; this.player.y = FEET + 2;
     this.player.setFlipX(this.facing < 0);
-    this.player.setTexture('sc' + (this.moving ? Math.floor(time / 100) % 4 : 1));
+    this.player.setTexture(this.moving ? 'hs' + (Math.floor(time / 80) % RUN_FRAMES) : 'hs_i');
 
     // ----- challenge flow -----
     if (this.phase === 'wait' || this.phase === 'between') {
