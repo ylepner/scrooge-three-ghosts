@@ -43,7 +43,8 @@ export const L3 = {
   THREAT_START: 0.4,
   THREAT_RIGHT: -0.12, THREAT_WRONG: 0.2, THREAT_CREEP: 0.13, // creep: extra closing over a whole question
   CAUGHT_RESET: 0.5,
-  PAUSE: 1.5,            // pause after each answer so the hint can be read
+  PAUSE: 1.6, PAUSE_WRONG: 2.4,   // pause after each answer: the word is read out, the hint can be read
+  VOICE_AT: 0.35, VOICE_AT_WRONG: 1.1,   // seconds after the answer; after a mistake the scream comes first
   SCORE_RIGHT: 50, SCORE_FAST: 10, SCORE_CAUGHT: -10, SCORE_FINISH: 50,
   DEMO_GOLD: 30,         // purse when round 3 is played on its own
 };

@@ -6,7 +6,7 @@ import { GROUND_Y, L3 } from '../config.js';
 import { wordsForRound3, distractors } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
-import { h, clearUI, closeSlot, root } from '../ui/dom.js';
+import { h, PAUSE_ICON, clearUI, closeSlot, root } from '../ui/dom.js';
 import { showInstructions } from '../ui/menus.js';
 import { pauseGame } from '../ui/pause.js';
 import { session } from '../session.js';
@@ -84,7 +84,7 @@ export default class Future extends Phaser.Scene {
   }
 
   buildPauseButton() {
-    const b = h('button', 'hud-btn', '&#10074;&#10074;');
+    const b = h('button', 'hud-btn', PAUSE_ICON);
     b.type = 'button'; b.dataset.slot = 'hud'; b.setAttribute('aria-label', 'Pause');
     b.addEventListener('click', () => {
       if (!this.running || this.paused) return;
@@ -262,9 +262,10 @@ export default class Future extends Phaser.Scene {
   resolve(correct, picked) {
     if (this.cur.done) return;
     this.cur.done = true;
-    this.phase = 'between'; this.pause = L3.PAUSE;
+    this.phase = 'between'; this.pause = correct ? L3.PAUSE : L3.PAUSE_WRONG;
     const entry = this.cur.entry;
     this.answers.push({ form: entry.form, correct });
+    this.time.delayedCall((correct ? L3.VOICE_AT : L3.VOICE_AT_WRONG) * 1000, () => sfx.voice(entry.form));
     const left = this.timer / this.total;
     this.opts.forEach((o) => {
       o.zone.disableInteractive();
@@ -286,7 +287,6 @@ export default class Future extends Phaser.Scene {
       this.grab();
       this.banner(picked ? 'Not quite. Good effort!' : "Time's up. Good effort!", '#ffe0a0');
       this.hint(entry);
-
     }
     if (this.threat >= 1) this.onCaught();
   }
@@ -309,7 +309,7 @@ export default class Future extends Phaser.Scene {
 
   hint(entry) {
     const t = txt(this, 180, 332, `${entry.form}: ${entry.def}`, 13, '#fff2cf', { ox: 0.5, oy: 0, w: 300, align: 'center', st: 4 }).setDepth(90);
-    this.tweens.add({ targets: t, alpha: 0, delay: L3.PAUSE * 1000 - 300, duration: 300, onComplete: () => t.destroy() });
+    this.tweens.add({ targets: t, alpha: 0, delay: L3.PAUSE_WRONG * 1000 - 300, duration: 300, onComplete: () => t.destroy() });
   }
 
   onCaught() {

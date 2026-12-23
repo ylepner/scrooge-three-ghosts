@@ -3,7 +3,7 @@
 const KEY = 'stg_save_v1';
 
 const fresh = () => ({
-  bestGame: 0, bests: {}, coinsCollected: 0, coinsSpent: 0, muted: false,
+  finished: false, bestGame: 0, bests: {}, coinsCollected: 0, coinsSpent: 0, muted: false,
 });
 
 let data = fresh();
@@ -24,7 +24,9 @@ export const store = {
   // Best results: one per round (rounds have different scales) and one for a whole game.
   bestOf(round) { return data.bests[round] || 0; },
   addRound(round, points) { data.bests[round] = Math.max(this.bestOf(round), points); save(); },
-  addGame(points) { data.bestGame = Math.max(data.bestGame, points); save(); },
+  // After one finished game the menu offers every round separately. (Saves made before this flag existed have a best game.)
+  get finishedOnce() { return data.finished || data.bestGame > 0; },
+  addGame(points) { data.finished = true; data.bestGame = Math.max(data.bestGame, points); save(); },
   coin(kind) {
     if (kind === 'collect') data.coinsCollected += 1;
     else data.coinsSpent += 1;

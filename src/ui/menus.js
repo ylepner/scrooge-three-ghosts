@@ -8,40 +8,33 @@ export function showMenu({ onPlay, onLevel }) {
     <div class="sub">A Christmas Vocabulary Adventure</div>`;
   const box = h('div', 'buttons');
   box.appendChild(btn('PLAY', '', onPlay));
-  // TEST shortcuts: jump straight into one round
-  const test = h('div', 'row');
-  [['ROUND 1', 'Past'], ['ROUND 2', 'Present'], ['ROUND 3', 'Future'], ['BONUS', 'Joy']].forEach(([label, key]) => test.appendChild(btn(label, 'green', () => onLevel(key))));
-  box.appendChild(test);
+  if (store.finishedOnce) {              // the first game is played as a whole, then any round can be chosen
+    box.appendChild(h('div', 'pick', 'or choose a round'));
+    const rounds = h('div', 'rounds');
+    [['1. The Chase', 'Past'], ['2. Word Rain', 'Present'], ['3. Memory Rush', 'Future'], ['Bonus', 'Joy']].forEach(([label, key]) => rounds.appendChild(btn(label, 'green', () => onLevel(key))));
+    box.appendChild(rounds);
+  }
   const row = h('div', 'row');
-  row.appendChild(btn('HOW TO', 'ghost', () => showHow()));
+  row.appendChild(btn('HOW TO PLAY', 'ghost', () => showHow()));
   const snd = btn('', 'ghost', () => { sfx.toggle(); store.setMuted(sfx.muted); label(); });
   const label = () => { snd.textContent = sfx.muted ? 'SOUND OFF' : 'SOUND ON'; };
   label();
   row.appendChild(snd);
   box.appendChild(row);
-  const stats = h('div', 'stats', `Best game ${store.data.bestGame}`);
-  box.appendChild(stats);
+  if (store.finishedOnce) box.appendChild(h('div', 'stats', `Best game ${store.data.bestGame}`));
   m.appendChild(box);
   return overlay(m, { slot: 'main', dim: false });
-}
-
-export function showLevels(onLevel) {
-  const c = h('div', 'card');
-  c.innerHTML = '<h2>Choose a level</h2><div class="ornament">&#10043; &#10043; &#10043;</div>';
-  c.appendChild(btn('1 · THE CHASE<br><small>Ghost of Christmas Past</small>', '', () => { closeSlot('levels'); onLevel('Past'); }));
-  c.appendChild(btn('2 · WORD RAIN<br><small>Ghost of Christmas Present</small>', 'green', () => { closeSlot('levels'); onLevel('Present'); }));
-  c.appendChild(btn('3 · MEMORY RUSH<br><small>Ghost of Christmas Yet to Come</small>', '', () => { closeSlot('levels'); onLevel('Future'); }));
-  c.appendChild(btn('BACK', 'ghost', () => closeSlot('levels')));
-  overlay(c, { slot: 'levels' });
 }
 
 export function showHow() {
   const c = h('div', 'card');
   c.innerHTML = `<h2>How to play</h2><div class="ornament">&#10043; &#10043; &#10043;</div>
-    <p><b>Level 1:</b> Scrooge runs by himself. <b>Jump</b> over crates and barrels, grab <b>coins</b>, and <b>throw a coin</b> to slow the ghost. Now and then a word appears: pick its meaning to push the ghost back!</p>
-    <p><b>Level 2:</b> Words fall like snow. <b>Catch the word</b> that matches the meaning at the top.</p>
-    <p><b>Level 3:</b> A silent ghost creeps closer. Tap the right word before time runs out. No coins here!</p>
-    <p><small>Keyboard: SPACE / &uarr; jump, X throw, &larr; &rarr; move.<br/>Touch: big buttons, or drag your finger.</small></p>`;
+    <div class="how">
+    <h3>1. The Chase</h3><p>Scrooge runs by himself. <b>Jump</b> over crates and barrels and collect coins. Jump into a <b>?</b> block to get a word: choose its meaning for extra points. When the ghost attacks, <b>jump</b> or <b>throw a coin</b> at it, or you will lose some money.</p>
+    <h3>2. Word Rain</h3><p>Read the meaning at the top and <b>catch the right word</b>. Move with the arrows or drag your finger. Every right word brings money and lights up the street.</p>
+    <h3>3. Memory Rush</h3><p>The words come back! <b>Tap the word</b> that matches the meaning before the time runs out. Every mistake brings the ghost closer.</p>
+    <h3>Bonus</h3><p>Tap to <b>drop a gift</b> down a chimney. Golden chimneys hide a Christmas word.</p>
+    <p class="keys">Keyboard: SPACE = jump or drop, X = throw, &larr; &rarr; = move, 1&ndash;4 = answer in round 3</p></div>`;
   c.appendChild(btn('GOT IT', '', () => closeSlot('how')));
   overlay(c, { slot: 'how' });
 }

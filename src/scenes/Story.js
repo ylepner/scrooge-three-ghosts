@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { setupCam, bubble } from '../ui.js';
 import { sfx } from '../audio.js';
-import { h, clearUI, root } from '../ui/dom.js';
+import { h, PAUSE_ICON, clearUI, root } from '../ui/dom.js';
 import { pauseGame } from '../ui/pause.js';
 
 // Base for short story scenes without any task: speech bubbles, a pause button and a quiet "skip" link.
@@ -10,7 +10,7 @@ export default class Story extends Phaser.Scene {
     setupCam(this);
     clearUI();
     this.left = false;
-    const pause = h('button', 'hud-btn', '&#10074;&#10074;');
+    const pause = h('button', 'hud-btn', PAUSE_ICON);
     pause.type = 'button'; pause.dataset.slot = 'hud'; pause.setAttribute('aria-label', 'Pause');
     pause.addEventListener('click', () => {
       if (!this.left && !this.scene.isPaused()) pauseGame(this, { onMenu: () => this.go('Menu') });

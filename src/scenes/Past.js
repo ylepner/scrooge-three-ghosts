@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop, bubble, NUM_FONT } from '../ui.js';
+import { setupCam, roundButton, txt, pop, bubble, NUM_FONT } from '../ui.js';
 import { HD_SCALE, RUN_FRAMES, GHOST_FRAMES } from '../art-hd.js';
 import { buildWorld } from '../world.js';
 import { W, GROUND_Y, PLAYER_X, L1 } from '../config.js';
 import { wordsForRound1 } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
-import { h, clearUI, root } from '../ui/dom.js';
+import { h, PAUSE_ICON, clearUI, root } from '../ui/dom.js';
 import { askMeaning } from '../ui/question.js';
 import { showInstructions, showResults } from '../ui/menus.js';
 import { pauseGame } from '../ui/pause.js';
@@ -84,19 +84,11 @@ export default class Past extends Phaser.Scene {
   }
 
   buildControls() {
-    const mk = (x, y, label, hint, color) => {
-      const c = this.add.container(x, y).setDepth(60);
-      const g = this.add.graphics();
-      g.fillStyle(0x000000, 0.35); g.fillCircle(2, 4, 40);
-      g.fillStyle(color, 0.95); g.fillCircle(0, 0, 40);
-      g.lineStyle(3, 0xd4a72c, 1); g.strokeCircle(0, 0, 40);
-      const t = txt(this, 0, -6, label, 16, '#f3e6c4', { ox: 0.5, oy: 0.5 });
-      const k = txt(this, 0, 14, hint, 12, '#f0cf6a', { ox: 0.5, oy: 0.5, st: 2 });
-      c.add([g, t, k]);
-      return c;
-    };
-    this.btnThrow = mk(64, 566, 'THROW', 'X', 0x1f4d3a);
-    this.btnJump = mk(296, 566, 'JUMP', 'SPACE', 0x6b1a2b);
+    const label = (s) => txt(this, 0, 17, s, 13, '#f3e6c4', { ox: 0.5, oy: 0.5 });
+    const up = this.add.graphics();                                   // an arrow up
+    up.fillStyle(0xf3e6c4, 1); up.fillTriangle(0, -25, -13, -9, 13, -9); up.fillRect(-5, -10, 10, 11);
+    this.btnThrow = roundButton(this, 60, 572, 40, 0x24614a, 0x0f2a20, [this.add.image(0, -10, 'coin').setScale(2.6), label('THROW')]);
+    this.btnJump = roundButton(this, 300, 572, 40, 0x7d2035, 0x3d0f1b, [up, label('JUMP')]);
     // large touch zones: left side throws, right side jumps
     const zoneThrow = this.add.zone(0, 250, 140, 390).setOrigin(0, 0).setInteractive().setDepth(55);
     const zoneJump = this.add.zone(140, 250, 220, 390).setOrigin(0, 0).setInteractive().setDepth(55);
@@ -108,7 +100,7 @@ export default class Past extends Phaser.Scene {
   }
 
   buildPauseButton() {
-    const b = h('button', 'hud-btn', '&#10074;&#10074;');
+    const b = h('button', 'hud-btn', PAUSE_ICON);
     b.type = 'button';
     b.dataset.slot = 'hud';
     b.setAttribute('aria-label', 'Pause');

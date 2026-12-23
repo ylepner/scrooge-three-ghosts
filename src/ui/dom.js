@@ -9,6 +9,9 @@ export function h(tag, cls = '', html = '') {
   return e;
 }
 
+// Two bars drawn by hand: a font character is never exactly in the middle of the circle.
+export const PAUSE_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
+
 export function btn(label, cls, onClick) {
   const b = h('button', `btn ${cls || ''}`, label);
   b.type = 'button';

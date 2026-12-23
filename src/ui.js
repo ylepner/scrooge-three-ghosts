@@ -45,3 +45,15 @@ export function bubble(scene, x, y, str, ms = 2200, o = {}) {
   scene.tweens.add({ targets: c, alpha: 0, delay: ms, duration: 250, onComplete: () => c.destroy() });
   return c;
 }
+
+// Round button on the canvas: raised edge, soft light on top, gold ring. Children go on top of it.
+export function roundButton(scene, x, y, r, face, edge, children = []) {
+  const g = scene.add.graphics();
+  g.fillStyle(0x000000, 0.35); g.fillCircle(0, 7, r + 1);
+  g.fillStyle(edge, 1); g.fillCircle(0, 4, r);
+  g.fillStyle(face, 1); g.fillCircle(0, 0, r);
+  g.fillStyle(0xffffff, 0.1); g.fillEllipse(0, -r * 0.42, r * 1.45, r * 0.85);
+  g.lineStyle(3, 0xd4a72c, 1); g.strokeCircle(0, 0, r);
+  g.lineStyle(1, 0xf0cf6a, 0.45); g.strokeCircle(0, 0, r - 5);
+  return scene.add.container(x, y, [g, ...children]).setDepth(60);
+}

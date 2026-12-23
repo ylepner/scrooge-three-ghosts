@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop, bubble, NUM_FONT } from '../ui.js';
+import { setupCam, roundButton, txt, pop, bubble, NUM_FONT } from '../ui.js';
 import { PRESENT_HOUSES } from '../art.js';
 import { HD_SCALE, RUN_FRAMES, GHOST_FRAMES } from '../art-hd.js';
 import { buildWorld } from '../world.js';
@@ -7,7 +7,7 @@ import { GROUND_Y, L2 } from '../config.js';
 import { wordsForRound2, distractors } from '../words.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
-import { h, clearUI, root } from '../ui/dom.js';
+import { h, PAUSE_ICON, clearUI, root } from '../ui/dom.js';
 import { showInstructions, showResults } from '../ui/menus.js';
 import { pauseGame } from '../ui/pause.js';
 import { session } from '../session.js';
@@ -147,12 +147,9 @@ export default class Present extends Phaser.Scene {
 
   buildControls() {
     const mk = (x, y, dirn) => {
-      const g = this.add.graphics().setDepth(60).setPosition(x, y);
-      g.fillStyle(0x000000, 0.3); g.fillCircle(2, 4, 38);
-      g.fillStyle(0x6b1a2b, 0.92); g.fillCircle(0, 0, 38);
-      g.lineStyle(3, 0xd4a72c, 1); g.strokeCircle(0, 0, 38);
-      g.fillStyle(0xf3e6c4, 1); g.fillTriangle(dirn * 14, 0, -dirn * 10, -16, -dirn * 10, 16);
-      return g;
+      const g = this.add.graphics();                                  // the triangle's centre of mass is the centre of the button
+      g.fillStyle(0xf3e6c4, 1); g.fillTriangle(dirn * 17, 0, -dirn * 9, -16, -dirn * 9, 16);
+      return roundButton(this, x, y, 38, 0x7d2035, 0x3d0f1b, [g]);
     };
     this.btnL = mk(56, 575, -1); this.btnR = mk(304, 575, 1);
     this.holdL = false; this.holdR = false;
@@ -168,7 +165,7 @@ export default class Present extends Phaser.Scene {
   }
 
   buildPauseButton() {
-    const b = h('button', 'hud-btn', '&#10074;&#10074;');
+    const b = h('button', 'hud-btn', PAUSE_ICON);
     b.type = 'button'; b.dataset.slot = 'hud'; b.setAttribute('aria-label', 'Pause');
     b.addEventListener('click', () => {
       if (!this.running || this.paused) return;

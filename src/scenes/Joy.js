@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop, NUM_FONT } from '../ui.js';
+import { setupCam, roundButton, txt, pop, NUM_FONT } from '../ui.js';
 import { FAR_H, HD_SCALE, paintPage } from '../art-hd.js';
 import { GROUND_Y, JOY } from '../config.js';
 import { CHRISTMAS, idOf } from '../christmas.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { session } from '../session.js';
-import { h, btn, overlay, clearUI, root, esc, shuffle } from '../ui/dom.js';
+import { h, PAUSE_ICON, btn, overlay, clearUI, root, esc, shuffle } from '../ui/dom.js';
 import { showInstructions } from '../ui/menus.js';
 import { pauseGame } from '../ui/pause.js';
 
@@ -73,18 +73,13 @@ export default class Joy extends Phaser.Scene {
   }
 
   buildControls() {
-    const g = this.add.graphics().setDepth(60).setPosition(180, 568);
-    g.fillStyle(0x000000, 0.25); g.fillCircle(2, 4, 40);
-    g.fillStyle(0xd8322e, 1); g.fillCircle(0, 0, 40);
-    g.lineStyle(3, 0xffd84a, 1); g.strokeCircle(0, 0, 40);
-    this.add.image(180, 560, 'gift0').setScale(2.6).setDepth(61);
-    txt(this, 180, 590, 'DROP', 11, '#fff6dc', { ox: 0.5, oy: 0.5, stroke: '#7a1a2b', st: 3 }).setDepth(61);
+    roundButton(this, 180, 568, 40, 0xd8322e, 0x7a1a2b, [this.add.image(0, -8, 'gift0').setScale(2.4), txt(this, 0, 20, 'DROP', 12, '#fff6dc', { ox: 0.5, oy: 0.5, stroke: '#7a1a2b', st: 3 })]);
     this.input.on('pointerdown', () => this.drop());
     ['SPACE', 'UP', 'ENTER', 'DOWN'].forEach((k) => this.input.keyboard.on(`keydown-${k}`, () => this.drop()));
   }
 
   buildPauseButton() {
-    const b = h('button', 'hud-btn', '&#10074;&#10074;');
+    const b = h('button', 'hud-btn', PAUSE_ICON);
     b.type = 'button'; b.dataset.slot = 'hud'; b.setAttribute('aria-label', 'Pause');
     b.addEventListener('click', () => {
       if (!this.running || this.paused) return;
