@@ -198,6 +198,7 @@ function playCarol() {
 }
 
 const SOUNDS = {
+  chains: () => { for (let i = 0; i < 9; i++) { const d = i * 0.13 + Math.random() * 0.05; noise(0.05, 0.05, d); tone(1900 + Math.random() * 1500, 0.07, 'square', 0.018, 900, d); } tone(90, 1.2, 'sawtooth', 0.03, 60); },
   bell: () => { [[220, 0.1, 3], [440, 0.16, 2.6], [523, 0.09, 2], [660, 0.1, 1.8], [880, 0.09, 1.4], [1320, 0.04, 0.7]].forEach(([f, v, d]) => tone(f, d, 'sine', v)); noise(0.03, 0.05); },   // a church bell
   jingle: () => [1568, 1976, 2349, 1976, 2637].forEach((f, i) => tone(f, 0.1, 'sine', 0.05, 0, i * 0.06)),
   plop: () => { noise(0.08, 0.04); tone(200, 0.12, 'sine', 0.04, 110); },

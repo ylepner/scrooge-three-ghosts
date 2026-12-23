@@ -1,8 +1,9 @@
-// Pictures for the two story scenes: Scrooge's bedroom on Christmas morning and the Cratchits' dinner.
+// Pictures for the story scenes: Scrooge's office on Christmas Eve, his bedroom on Christmas morning, the Cratchits' dinner.
 import { GROUND_Y } from './config.js';
-import { tex, box, limb, rng, finish, nightScrooge, RUN_FRAMES } from './art-hd.js';
+import { tex, box, limb, rng, finish, nightScrooge, RUN_FRAMES, GHOST_FRAMES } from './art-hd.js';
 
 export const BEDROOM = { x: 205, y: 250, w: 130, h: 175 };        // the window hole in the bedroom wall
+export const OFFICE = { x: 222, y: 262, w: 116, h: 142 };         // ...in the office wall
 export const DINING = { x: 66, y: 200, w: 188, h: 140 };          // ...and in the dining room wall
 export const CANDLES = [[0, 40], [-13, 62], [14, 66], [-2, 82], [-23, 98], [21, 102], [6, 116], [-12, 122], [-32, 138], [31, 142], [-8, 156], [15, 160]];
 
@@ -148,4 +149,67 @@ function dining(scene) {
   [0, 1].forEach((f) => person(scene, 'p_tim' + f, { hair: '#a86a34', coat: '#c2453f', coatD: '#9a332f', scarf: '#ffd84a', crutch: true, wave: !!f }));
 }
 
-export function buildStoryTextures(scene) { bedroom(scene); dining(scene); }
+// ---------- Marley's ghost, 64x74, looking left: bandaged jaw, long coat, chains with locks and cash-boxes ----------
+function marleyFrame(c, f) {
+  const p = (f / GHOST_FRAMES) * Math.PI * 2;
+  const put = (x, y, w, h, col, a = 1) => { c.globalAlpha = a; box(c, x, y, w, h, col); c.globalAlpha = 1; };
+  for (let y = 24; y < 73; y++) {                                    // coat melting into mist
+    const t = (y - 24) / 49, half = 10 + Math.min(1, t * 4) * 3 + t * 7, mid = 33 + Math.sin(p + t * 5) * 2.4 * t * t;
+    for (let x = Math.ceil(mid - half); x <= mid + half; x++) {
+      if (t > 0.74 && Math.sin(x * 0.9 + p) * 0.14 + 0.88 < t) continue;
+      const u = (x - mid) / half;
+      put(x, y, 1, 1, Math.abs(u) > 0.84 ? '#5f9aa0' : Math.sin(u * 8 + t * 3) > 0.5 ? '#8cc4c4' : '#74b0b4', 1 - t * 0.45);
+    }
+  }
+  box(c, 29, 26, 9, 14, '#c4e6e0'); [28, 32, 36].forEach((y) => box(c, 33, y, 1, 1, '#4a7c84'));
+  limb(c, 24, 28, 13, 33, 5, '#8cc4c4'); limb(c, 13, 33, 6, 29 + Math.sin(p), 4, '#8cc4c4'); box(c, 3, 27 + Math.sin(p), 4, 3, '#d8f4ec'); box(c, 0, 27 + Math.sin(p), 4, 1, '#d8f4ec');
+  limb(c, 43, 28, 47, 42, 5, '#5f9aa0'); box(c, 46, 43, 4, 4, '#b8dcd4');
+  // chains across the body and hanging down
+  const link = (x, y, i) => { box(c, x - 1, y - 1, 3, 3, i % 2 ? '#3c5a66' : '#a8c4cc'); if (i % 2 === 0) box(c, x, y, 1, 1, '#3c5a66'); };
+  for (let i = 0; i < 16; i++) link(20 + i * 1.8, 31 + Math.sin((i / 15) * Math.PI) * 9 + i * 0.5, i);
+  for (let i = 0; i < 17; i++) link(47 - i * 1.8, 40 + Math.sin((i / 16) * Math.PI) * 10, i);
+  for (let i = 0; i < 11; i++) { link(18 + Math.sin(p + i * 0.4) * 1.5, 43 + i * 2, i); link(50 + Math.sin(p + 1 + i * 0.4) * 1.5, 45 + i * 2, i); }
+  box(c, 13, 63, 11, 8, '#3c5a66'); box(c, 14, 64, 9, 2, '#7a9aa4'); box(c, 18, 67, 2, 2, '#e6c860');
+  box(c, 46, 65, 8, 7, '#a8944a'); box(c, 48, 62, 4, 3, '#7a9aa4'); box(c, 49, 68, 2, 2, '#2a3a44');
+  // head
+  for (let y = -8; y <= 8; y++) for (let x = -7; x <= 7; x++) if ((x * x) / 52 + (y * y) / 70 <= 1) box(c, 32 + x, 15 + y, 1, 1, x > 3 ? '#9cccc8' : '#c8ece4');
+  for (let i = 0; i < 9; i++) box(c, 26 + i * 1.6, 3 - (i % 3) + Math.sin(p + i) * 0.7, 2, 5, i % 2 ? '#e4f6f2' : '#a8ccd0');
+  for (let i = 0; i < 8; i++) box(c, 40 + i, 14 + i * 0.8 + Math.sin(p + i * 0.6), 2, 2, '#a8ccd0');
+  box(c, 35, 5, 3, 19, '#f2fbf8'); box(c, 27, 22, 10, 2, '#f2fbf8'); box(c, 34, 3, 5, 2, '#f2fbf8'); box(c, 33, 1, 2, 2, '#f2fbf8'); box(c, 38, 1, 2, 2, '#f2fbf8');
+  box(c, 26, 12, 3, 4, '#1c3a44'); box(c, 31, 12, 3, 4, '#1c3a44'); box(c, 26, 13, 1, 1, '#e8fffa'); box(c, 31, 13, 1, 1, '#e8fffa');
+  box(c, 25, 10, 4, 1, '#5f8c94'); box(c, 31, 10, 4, 1, '#5f8c94'); box(c, 24, 15, 2, 3, '#b0d8d2'); box(c, 27, 19, 5, f % 2 ? 3 : 2, '#1c3a44');
+}
+
+function office(scene) {
+  room(scene, 'room_office', OFFICE, {
+    wall: '#4a4238', stripe: '#50483d', motif: '#5a5145', panel: '#3c2a20', panelD: '#2c1e17', trim: '#533a2b',
+    floor: ['#4e3a2c', '#493628', '#543f30'], floorL: '#66503d', floorD: '#33251b', frame: '#8a7458', frameD: '#33251b', panes: 3,
+    extra: (c) => {
+      // a shelf of ledgers and a wall clock
+      const r = rng(3), cols = ['#6b2a2a', '#2f4a3c', '#5a4a28', '#34406a', '#7a5a3a'];
+      box(c, 16, 344, 92, 5, '#6a4a34'); box(c, 16, 349, 92, 2, '#2c1e17');
+      for (let x = 19; x < 100;) { const w = 5 + Math.floor(r() * 5), hh = 22 + Math.floor(r() * 10); box(c, x, 344 - hh, w, hh, cols[Math.floor(r() * 5)]); box(c, x + 1, 344 - hh + 5, w - 2, 2, '#c9a650'); x += w + 1; }
+      box(c, 150, 262, 28, 66, '#5a3a24'); box(c, 152, 264, 24, 62, '#6e4a30'); disc(c, 164, 280, 9, '#f1e2b8'); box(c, 164, 273, 1, 8, '#2b1a12'); box(c, 164, 280, 5, 1, '#2b1a12');
+      box(c, 157, 296, 14, 26, '#2c1e17'); box(c, 164, 296, 1, 16, '#d4a72c'); disc(c, 164, 314, 3, '#e6b93c');
+      // name board
+      box(c, 74, 206, 212, 34, '#2c1e17'); box(c, 77, 209, 206, 28, '#5c1626'); box(c, 77, 209, 206, 2, '#d4a72c'); box(c, 77, 235, 206, 2, '#d4a72c');
+    },
+  });
+  // Scrooge's desk: ledger, stacks of coins
+  tex(scene, 'desk', 134, 74, (c) => {
+    box(c, 0, 20, 134, 7, '#7a5236'); box(c, 0, 20, 134, 2, '#9a6c4a'); box(c, 5, 27, 124, 47, '#5a3a26');
+    [[9, 31], [92, 31]].forEach(([x, y]) => [0, 14, 28].forEach((d) => { box(c, x, y + d, 33, 11, '#6e4a32'); box(c, x + 14, y + d + 4, 5, 3, '#d4a72c'); }));
+    box(c, 45, 31, 44, 43, '#3a2418');
+    box(c, 44, 15, 40, 5, '#f1e2b8'); box(c, 63, 14, 2, 6, '#8a6a4a'); box(c, 44, 19, 40, 2, '#5c1626'); [48, 67].forEach((x) => box(c, x, 16, 13, 1, '#8a7a6a'));
+    [[8, 5], [18, 8], [28, 3], [92, 7], [102, 4]].forEach(([x, n]) => { for (let i = 0; i < n; i++) { box(c, x, 18 - i * 2, 9, 2, i % 2 ? '#e6b93c' : '#c9962a'); box(c, x + 1, 18 - i * 2, 3, 1, '#ffe27a'); } });
+  });
+  // the clerk's high desk
+  tex(scene, 'desk_bob', 60, 78, (c) => {
+    box(c, 2, 14, 56, 5, '#6e4a32'); box(c, 2, 14, 56, 1, '#8f6446'); box(c, 6, 19, 48, 16, '#523524'); box(c, 7, 35, 5, 43, '#42291b'); box(c, 48, 35, 5, 43, '#42291b'); box(c, 7, 62, 46, 4, '#42291b');
+    box(c, 14, 10, 26, 4, '#f1e2b8'); box(c, 44, 8, 5, 6, '#1f2436'); box(c, 47, 0, 1, 9, '#f4f8ff'); box(c, 48, 0, 2, 5, '#dfe6f4');
+  });
+  tex(scene, 'candlestick', 16, 26, (c) => { box(c, 6, 4, 5, 15, '#fff6dc'); box(c, 9, 4, 2, 15, '#dccfae'); box(c, 8, 2, 1, 2, '#2b1a12'); box(c, 2, 19, 13, 3, '#c9962a'); box(c, 4, 22, 9, 3, '#8a6a1a'); });
+  for (let i = 0; i < GHOST_FRAMES; i++) tex(scene, 'hm' + i, 64, 74, (c, w, h) => { marleyFrame(c, i); finish(c, w, h, { rim: [210, 255, 245], line: [24, 52, 62] }); });
+}
+
+export function buildStoryTextures(scene) { office(scene); bedroom(scene); dining(scene); }

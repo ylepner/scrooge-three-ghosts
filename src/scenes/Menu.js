@@ -40,7 +40,7 @@ export default class Menu extends Phaser.Scene {
     this.t = 0;
 
     this.openMenu = () => showMenu({
-      onPlay: () => { session.reset(); clearUI(); this.scene.start('Past'); },
+      onPlay: () => { session.reset(); clearUI(); this.scene.start('Eve'); },
       onLevel: (key) => { session.reset(); clearUI(); this.scene.start(key); },
     });
     this.openMenu();
