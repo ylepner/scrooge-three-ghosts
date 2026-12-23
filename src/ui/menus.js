@@ -110,7 +110,7 @@ export function showSummary({ total, best, rounds, remembered, review, onAgain, 
     c.appendChild(g);
   };
   if (remembered.length + review.length) c.appendChild(h('p', '', '<small>Tap a word to see how Dickens used it.</small>'));
-  group('You remembered', remembered, 'ok');
+  group('Words you know', remembered, 'ok');
   group('Worth another look', review, 'no');
   c.appendChild(btn('PLAY AGAIN', '', onAgain));
   c.appendChild(btn('MAIN MENU', 'ghost', onMenu));

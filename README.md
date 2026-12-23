@@ -12,7 +12,7 @@ npm run verify   # re-checks every Dickens excerpt against the original text
 
 ## Status
 - Done: main menu, Level 1 "Christmas Past" (chase), Level 2 "Christmas Present" (word rain), Level 3 "Yet to Come" (memory rush), Christmas Joy bonus, result screens.
-- Planned: Christmas morning ending.
+- Done: story scenes "Christmas Morning" (before the bonus) and "Christmas Dinner" (after it).
 
 ## Vocabulary
 `src/vocab.js` holds 12 Dickens words. Each excerpt is an exact quotation from the Project Gutenberg

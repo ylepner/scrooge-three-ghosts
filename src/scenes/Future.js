@@ -278,7 +278,7 @@ export default class Future extends Phaser.Scene {
       this.threat = Math.max(0.05, this.threat + L3.THREAT_RIGHT);
       sfx.play('good');
       pop(this, 180, 300, `+${L3.SCORE_RIGHT + bonus}`, '#9be29b', { font: NUM_FONT });
-      this.banner('You remembered it!', '#b6ffb0');
+      this.banner('You know it!', '#b6ffb0');
       this.cameras.main.flash(160, 190, 210, 255);
     } else {
       this.threat += L3.THREAT_WRONG;
@@ -341,7 +341,7 @@ export default class Future extends Phaser.Scene {
     document.querySelectorAll('[data-slot="hud"]').forEach((n) => n.remove());
     store.addRound('future', this.score);
     session.add('future', 'Christmas Yet to Come', this.score, this.answers);
-    clearUI(); this.scene.start('Joy');   // optional bonus round, then the game summary
+    clearUI(); this.scene.start('Morning');   // he wakes up, then the bonus round, the dinner and the game summary
   }
 
   // ---------------------------------------------------------------- loop

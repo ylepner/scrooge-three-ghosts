@@ -8,22 +8,22 @@ export const HD_SCALE = 1.5;
 export const RUN_FRAMES = 6;
 export const GHOST_FRAMES = 4;      // every ghost has this many frames
 
-function tex(scene, key, w, h, draw) {
+export function tex(scene, key, w, h, draw) {
   if (scene.textures.exists(key)) return;
   const t = scene.textures.createCanvas(key, w, h);
   draw(t.context, w, h);
   t.refresh();
   t.setFilter(NEAREST);
 }
-const box = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
-function limb(c, x0, y0, x1, y1, w, col) {
+export const box = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(Math.round(x), Math.round(y), w, h); };
+export function limb(c, x0, y0, x1, y1, w, col) {
   const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
   for (let i = 0; i <= n; i++) box(c, x0 + ((x1 - x0) * i) / n - w / 2, y0 + ((y1 - y0) * i) / n - w / 2, w, w, col);
 }
-function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
+export function rng(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 
 // Outline so the figure stands out from the houses, and coloured light on its left edge.
-function finish(c, w, h, { rim = [150, 195, 255], line = [18, 8, 20] } = {}) {
+export function finish(c, w, h, { rim = [150, 195, 255], line = [18, 8, 20] } = {}) {
   const img = c.getImageData(0, 0, w, h), src = new Uint8ClampedArray(img.data), d = img.data;
   const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && src[(y * w + x) * 4 + 3] > 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -38,8 +38,10 @@ function finish(c, w, h, { rim = [150, 195, 255], line = [18, 8, 20] } = {}) {
 }
 
 // ---------- Scrooge, 38x44, facing right ----------
-const C = { coat: '#8a2438', coatD: '#5c1626', coatL: '#ad3a4e', pants: '#4a4c66', pantsD: '#33354c', shoe: '#221a26',
+const DAY = { coat: '#8a2438', coatD: '#5c1626', coatL: '#ad3a4e', pants: '#4a4c66', pantsD: '#33354c', shoe: '#221a26',
   skin: '#f2c8a0', skinD: '#d79f78', hair: '#e8e8f0', hat: '#2c2636', hatL: '#4b4258', gold: '#e6b93c', scarf: '#2f8a5a', scarfD: '#1f6441' };
+const NIGHT = { ...DAY, coat: '#f3ecdc', coatD: '#cfc5b4', coatL: '#fffaf0', pants: '#f2c8a0', pantsD: '#d79f78', shoe: '#a8324a' };
+let C = DAY;
 
 function leg(c, hx, hy, thigh, bend, dark) {
   const kx = hx + Math.sin(thigh) * 6, ky = hy + Math.cos(thigh) * 6, a = thigh - bend;
@@ -57,13 +59,14 @@ function arm(c, x, y, a, dark, bend) {
 function scroogeFrame(c, o) {
   const y = o.bob, s = o.wave, bend = o.bend ?? (o.hurt ? 0.3 : 1.2);
   // scarf tail flying behind him
-  for (let i = 0; i < 9; i++) box(c, 13 - i, 18 + y + Math.round(Math.sin(s + i * 0.7) * 1.4), 1, 3, i % 4 === 3 ? '#e8d9a8' : C.scarfD);
+  if (!o.night) for (let i = 0; i < 9; i++) box(c, 13 - i, 18 + y + Math.round(Math.sin(s + i * 0.7) * 1.4), 1, 3, i % 4 === 3 ? '#e8d9a8' : C.scarfD);
   arm(c, 20, 21 + y, o.arms[1], true, bend);
   leg(c, 18, 29 + y, ...o.legs[1], true);
   // coat tails
   for (let i = 0; i < 7; i++) box(c, 14 - i * 0.7, 26 + y + i, 5, 1, C.coatD);
   leg(c, 19, 29 + y, ...o.legs[0], false);
-  // coat
+  // coat (a long nightshirt at night)
+  if (o.night) { box(c, 13, 28 + y, 12, 8, C.coat); box(c, 13, 28 + y, 3, 8, C.coatD); box(c, 13, 35 + y, 12, 1, '#e88aa0'); }
   box(c, 14, 19 + y, 11, 11, C.coat); box(c, 14, 19 + y, 3, 11, C.coatD); box(c, 25, 21 + y, 1, 7, C.coat);
   box(c, 22, 20 + y, 1, 10, C.coatL); box(c, 23, 22 + y, 1, 1, C.gold); box(c, 23, 25 + y, 1, 1, C.gold); box(c, 23, 28 + y, 1, 1, C.gold);
   arm(c, 18, 21 + y, o.arms[0], false, bend);
@@ -73,11 +76,29 @@ function scroogeFrame(c, o) {
   box(c, 12, 9 + y, 4, 7, C.hair); box(c, 15, 13 + y, 2, 4, C.hair); box(c, 12, 14 + y, 2, 2, '#b9b9ca');
   box(c, 20, 10 + y, 3, 3, '#ffffff'); box(c, o.hurt ? 21 : 22, 11 + y, 1, o.hurt ? 1 : 2, '#1a1220'); box(c, 19, 9 + y, 4, 1, '#c9c9d6');
   box(c, 21, 15 + y, 3, o.open ? 2 : 1, '#7a2a30');
+  if (o.sleep) { box(c, 19, 10 + y, 5, 3, C.skin); box(c, 20, 12 + y, 3, 1, '#7a5a48'); }
+  if (o.night) {                                                     // nightcap with a pompom
+    box(c, 13, 17 + y, 11, 2, C.coatL);
+    for (let i = 0; i < 7; i++) box(c, 12 - i * 0.6, 7 + y - i, 13 - i * 1.4, 1, i % 4 < 2 ? '#c23a4a' : '#f3ecdc');
+    for (let i = 0; i < 6; i++) box(c, 9 - i, 1 + y + i * 1.3, 4, 3, i % 3 ? '#c23a4a' : '#f3ecdc');
+    box(c, 2, 9 + y, 5, 5, '#fffaf0'); box(c, 11, 7 + y, 14, 3, '#fffaf0');
+    return;
+  }
   // scarf round the neck
   box(c, 13, 17 + y, 11, 3, C.scarf); box(c, 13, 19 + y, 11, 1, C.scarfD); box(c, 17, 17 + y, 1, 3, '#e8d9a8'); box(c, 21, 17 + y, 1, 3, '#e8d9a8');
   // top hat
   const t = o.hurt ? -1 : 0;
   box(c, 10 + t, 7 + y + t, 17, 2, C.hat); box(c, 13 + t, 1 + y + t, 11, 6, C.hat); box(c, 20 + t, 1 + y + t, 2, 5, C.hatL); box(c, 13 + t, 5 + y + t, 11, 2, C.gold);
+}
+
+// Scrooge in his nightshirt: a run frame number, 'stand', 'sleep' or 'joy'
+export function nightScrooge(scene, key, pose) {
+  const p = (pose / RUN_FRAMES) * Math.PI * 2;
+  const L = (q) => [0.85 * Math.sin(q) + 0.1, 0.25 + 1.15 * Math.max(0, Math.cos(q + 0.4))];
+  const o = pose === 'joy' ? { bob: 0, open: true, legs: [[0.5, 0.9], [-0.4, 0.5]], arms: [2.6, 2.3], bend: 0.3 }
+    : typeof pose === 'number' ? { bob: Math.abs(Math.sin(p)) > 0.5 ? 1 : 0, legs: [L(p), L(p + Math.PI)], arms: [-0.9 * Math.sin(p) - 0.1, 0.9 * Math.sin(p) - 0.1] }
+      : { bob: 0, sleep: pose === 'sleep', legs: [[0.12, 0.1], [-0.18, 0.1]], arms: [0.1, -0.1], bend: 0.5 };
+  tex(scene, key, 38, 44, (c, w, h) => { C = NIGHT; scroogeFrame(c, { wave: 0, night: true, ...o }); C = DAY; finish(c, w, h, { rim: [255, 240, 200] }); });
 }
 
 function scrooge(scene) {
@@ -349,9 +370,9 @@ function lights(scene) {
 }
 
 // The page around the canvas continues the sky above and the snow below.
-export function paintPage(theme, low) {
+export function paintPage(theme, low, top) {
   const T = THEMES[theme], st = document.documentElement.style;
-  st.setProperty('--page-top', T.sky[0]); st.setProperty('--page-low', low || T.bank[2]);
+  st.setProperty('--page-top', top || T.sky[0]); st.setProperty('--page-low', low || T.bank[2]);
 }
 
 export function buildHdTextures(scene) {

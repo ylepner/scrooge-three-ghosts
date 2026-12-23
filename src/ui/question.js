@@ -1,7 +1,7 @@
 import { h, overlay, esc, shuffle } from './dom.js';
 import { sfx } from '../audio.js';
 
-const PRAISE = ['Brilliant!', 'Well done!', 'You remembered it!', 'Lovely!'];
+const PRAISE = ['Brilliant!', 'Well done!', 'You know it!', 'Lovely!'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 // "What does X mean?" panel. Resolves { correct } after feedback. The game must stay paused until then.

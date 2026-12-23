@@ -162,7 +162,43 @@ function playVoice(word, fallback = word) {
   loadVoice(id).then((buf) => (buf ? startVoice(buf) : speak(fallback)));
 }
 
+// "God Rest Ye Merry, Gentlemen" (traditional) as a music box: [note, beats], and one bass note per bar.
+// In the book a boy sings it at Scrooge's keyhole and is chased away.
+const NOTE = { D: 587.3, E: 659.3, F: 740, G: 784, A: 880, B: 987.8, c: 1046.5, d: 1174.7, e: 1318.5 };
+const LINE = 'E E B B A G F E D E F G A';
+const CAROL = [...LINE.split(' ').map((n) => [n, 1]), ['B', 3], ...LINE.split(' ').map((n) => [n, 1]), ['B', 3],
+  ...'B c A B c d e B A G E F G'.split(' ').map((n) => [n, 1]), ['A', 2], ['G', 1], ['A', 1], ['B', 2], ['c', 1], ['B', 1], ['B', 1], ['A', 1], ['G', 1], ['F', 1],
+  ['E', 2], ['G', 0.5], ['F', 0.5], ['E', 1], ['A', 2], ['G', 1], ['A', 1], ...'B c d e B A G F'.split(' ').map((n) => [n, 1]), ['E', 3]];
+const BASS = [330, 330, 330, 247, 330, 330, 330, 247, 220, 196, 330, 294, 196, 247, 330, 294, 196, 247, 330];
+const BEAT = 0.36;
+let music = null;
+function stopMusic() {
+  if (!music) return;
+  const m = music; music = null;
+  try { m.gain.setTargetAtTime(0, ctx.currentTime, 0.12); setTimeout(() => m.disconnect(), 800); } catch (e) { /* ignore */ }
+}
+function playCarol() {
+  stopMusic();
+  if (!ctx || muted) return;
+  music = ctx.createGain(); music.gain.value = 1; music.connect(ctx.destination);
+  const note = (f, t, len, vol, type) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(music); o.start(t); o.stop(t + len + 0.02);
+  };
+  const t0 = ctx.currentTime + 0.1;
+  let beat = 0;
+  CAROL.forEach(([n, b]) => {
+    const t = t0 + beat * BEAT, len = Math.max(0.7, b * BEAT * 1.3);
+    note(NOTE[n], t, len, 0.075, 'triangle'); note(NOTE[n] * 2, t, len * 0.5, 0.018, 'sine');
+    beat += b;
+  });
+  BASS.forEach((f, i) => { const t = t0 + (1 + i * 4) * BEAT; note(f, t, 1.2, 0.05, 'triangle'); if (i < BASS.length - 1) note(f * 1.5, t + 2 * BEAT, 0.8, 0.025, 'triangle'); });
+}
+
 const SOUNDS = {
+  bell: () => { [[220, 0.1, 3], [440, 0.16, 2.6], [523, 0.09, 2], [660, 0.1, 1.8], [880, 0.09, 1.4], [1320, 0.04, 0.7]].forEach(([f, v, d]) => tone(f, d, 'sine', v)); noise(0.03, 0.05); },   // a church bell
   jingle: () => [1568, 1976, 2349, 1976, 2637].forEach((f, i) => tone(f, 0.1, 'sine', 0.05, 0, i * 0.06)),
   plop: () => { noise(0.08, 0.04); tone(200, 0.12, 'sine', 0.04, 110); },
   boo: () => { tone(165, 0.55, 'sawtooth', 0.075, 88); tone(170, 0.55, 'square', 0.04, 92); tone(82, 0.6, 'sine', 0.07, 60); noise(0.12, 0.04); },
@@ -191,9 +227,12 @@ export const sfx = {
   get muted() { return muted; },
   toggle() {
     muted = !muted;
+    if (muted) stopMusic();
     if (muted) { try { window.speechSynthesis?.cancel(); } catch (e) { /* ignore */ } }
     return muted;
   },
+  carol: playCarol,
+  stopMusic,
   speak,
   voice: playVoice,
   // Pause menu: freeze every sound (synth, recorded voice, speech) and thaw it on resume.

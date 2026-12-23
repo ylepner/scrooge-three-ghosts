@@ -5,7 +5,9 @@ import Menu from './scenes/Menu.js';
 import Past from './scenes/Past.js';
 import Present from './scenes/Present.js';
 import Future from './scenes/Future.js';
+import Morning from './scenes/Morning.js';
 import Joy from './scenes/Joy.js';
+import Dinner from './scenes/Dinner.js';
 import { installAudioUnlock, sfx } from './audio.js';
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -20,7 +22,7 @@ window.__game = new Phaser.Game({
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 720, height: 1280 },
   input: { activePointers: 3 },
-  scene: [Boot, Menu, Past, Present, Future, Joy],
+  scene: [Boot, Menu, Past, Present, Future, Morning, Joy, Dinner],
 });
 
 // Debug: open the game with ?fps to see the frame rate and the longest frame (ms) of the last second.

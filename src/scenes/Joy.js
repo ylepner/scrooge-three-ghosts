@@ -6,10 +6,9 @@ import { CHRISTMAS, idOf } from '../christmas.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { session } from '../session.js';
-import { h, btn, overlay, closeSlot, clearUI, root, esc, shuffle } from '../ui/dom.js';
+import { h, btn, overlay, clearUI, root, esc, shuffle } from '../ui/dom.js';
 import { showInstructions } from '../ui/menus.js';
 import { pauseGame } from '../ui/pause.js';
-import { openSummary } from '../summary.js';
 
 const BASE = GROUND_Y + 4;          // rooftops stand on the street here
 const HOUSE_W = 120;                // 60 px texture drawn at scale 2
@@ -101,7 +100,7 @@ export default class Joy extends Phaser.Scene {
   }
 
   toMenu() { clearUI(); this.scene.start('Menu'); }
-  skip() { clearUI(); if (session.rounds.length) openSummary(this); else this.toMenu(); }
+  skip() { clearUI(); this.scene.start('Dinner'); }
 
   // ---------------------------------------------------------------- world
   spawnHouse() {
@@ -203,7 +202,7 @@ export default class Joy extends Phaser.Scene {
     c.innerHTML = `<h2>Christmas Joy!</h2><div class="ornament">&#10043; &#10043; &#10043;</div>
       <div class="scorebox">&#9733; ${this.stars}</div><div>stars collected</div>
       <p style="margin-bottom:2px">Christmas words you found</p><div class="chips">${chips}</div>`;
-    c.appendChild(btn('CONTINUE', '', () => { closeSlot('results'); if (session.rounds.length > 1) openSummary(this); else this.toMenu(); }));
+    c.appendChild(btn('CONTINUE', '', () => this.skip()));
     c.appendChild(btn('PLAY AGAIN', 'ghost', () => { clearUI(); this.scene.restart(); }));
     overlay(c, { slot: 'results' });
   }
