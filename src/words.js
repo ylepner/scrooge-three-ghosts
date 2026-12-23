@@ -12,12 +12,14 @@ function gameWords() {
   return session.pool;
 }
 
-export const wordsForRound1 = (n) => easyFirst(mix(gameWords()).slice(0, n));
+// Round 1 tells about the old Scrooge, round 2 about the change in him.
+const themed = (words, round) => words.sort((a, b) => (a.round === round ? 0 : 1) - (b.round === round ? 0 : 1));
+export const wordsForRound1 = (n) => easyFirst(themed(mix(gameWords()), 1).slice(0, n));
 
-// Words not met yet come first, then the ones answered wrong in round 1, then the rest.
+// First the words of this round, then the ones missed in round 1, then the ones answered wrong, then the rest.
 export function wordsForRound2(n) {
   const past = session.answersOf('past');
-  const rank = (w) => (!past.has(w.form) ? 0 : past.get(w.form) ? 2 : 1);
+  const rank = (w) => (w.round === 2 ? -1 : !past.has(w.form) ? 0 : past.get(w.form) ? 2 : 1);
   return easyFirst(mix(gameWords()).sort((a, b) => rank(a) - rank(b)).slice(0, n));
 }
 
@@ -29,7 +31,7 @@ export function wordsForRound3() {
 }
 
 // Wrong answers: never a word from the same meaning group
-// (greedy / grasping / covetous would be unfair to tell apart).
+// (stingy / covetous would be unfair to tell apart).
 export function distractors(entry, n) {
   return mix(DICKENS.filter((w) => w.word !== entry.word && !(entry.group && w.group === entry.group))).slice(0, n);
 }

@@ -24,7 +24,8 @@ export default class Joy extends Phaser.Scene {
     clearUI();
     this.running = false; this.paused = false;
     this.t = 0; this.stars = 0; this.cool = 0;
-    this.words = shuffle(CHRISTMAS).slice(0, JOY.WORDS); this.wordIdx = 0; this.delivered = [];
+    const seen = (e) => store.data.joySeen.indexOf(e.word);          // -1 = never shown
+    this.words = shuffle(shuffle(CHRISTMAS).sort((a, b) => seen(a) - seen(b)).slice(0, JOY.WORDS)); this.wordIdx = 0; this.delivered = [];
     this.houses = []; this.gifts = []; this.nextX = -40; this.chimneyCount = 0; this.goldenMade = 0; this.reveal = null;
 
     // ----- scenery -----
@@ -150,7 +151,7 @@ export default class Joy extends Phaser.Scene {
 
   // The gift opens: the world almost stops and a big picture card shows the word. Dropping is blocked meanwhile.
   showPicture(entry) {
-    this.delivered.push(entry.word);
+    this.delivered.push(entry.word); store.sawJoy(entry.word);
     this.wordCount.setText(`${this.delivered.length}/${JOY.WORDS}`);
     sfx.voice(entry.word);
     const shade = this.add.rectangle(180, 320, 360, 640, 0x20103a, 0).setDepth(88);

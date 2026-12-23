@@ -3,7 +3,7 @@
 const KEY = 'stg_save_v1';
 
 const fresh = () => ({
-  finished: false, bestGame: 0, bests: {}, coinsCollected: 0, coinsSpent: 0, muted: false,
+  finished: false, bestGame: 0, bests: {}, coinsCollected: 0, coinsSpent: 0, joySeen: [], muted: false,
 });
 
 let data = fresh();
@@ -32,5 +32,7 @@ export const store = {
     else data.coinsSpent += 1;
     save();
   },
+  // Bonus words already shown, the latest last: the next game starts with the ones not seen for the longest time.
+  sawJoy(word) { data.joySeen = [...data.joySeen.filter((w) => w !== word), word]; save(); },
   setMuted(m) { data.muted = m; save(); },
 };

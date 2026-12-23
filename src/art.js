@@ -192,18 +192,6 @@ function iconArt(scene) {
     R(c, 12, 29, 3, 3, '#d8322e'); R(c, 17, 29, 3, 3, '#d8322e');
   });
 
-  icon('bells', (c) => {
-    const bell = (cx, cy) => {
-      E(c, cx, cy, 6, 6, '#d4a72c'); R(c, cx - 6, cy, 13, 8, '#d4a72c'); R(c, cx - 8, cy + 8, 17, 3, '#d4a72c');
-      E(c, cx - 2, cy - 2, 3, 3, '#fff0a0'); R(c, cx - 5, cy + 1, 2, 7, '#ffd84a'); R(c, cx - 8, cy + 8, 17, 1, '#ffd84a');
-      R(c, cx + 3, cy + 1, 3, 7, '#a67c00'); D(c, cx, cy + 12, 2, '#a67c00');
-    };
-    bell(10, 12); bell(23, 14);
-    leaf(c, 16, 6, 8, 2, 200, '#1f7a3a'); leaf(c, 16, 6, 8, 2, -20, '#2c8a45');
-    E(c, 13, 5, 3, 2, '#d8322e'); E(c, 19, 5, 3, 2, '#d8322e'); D(c, 16, 5, 1, '#a01820');
-    D(c, 15, 8, 1, '#d8322e'); D(c, 18, 8, 1, '#d8322e');
-  });
-
   icon('gingerbread', (c) => {
     const B = '#b5651d', S = '#8a4a14';
     D(c, 16, 7, 5, S); D(c, 16, 7, 4, B);
@@ -278,66 +266,6 @@ function iconArt(scene) {
 // ---------- ten more pictures for the bonus words
 function iconArt2(scene) {
   const icon = (id, draw) => canvasTex(scene, 'ic_' + id, 32, 32, (c) => draw(c));
-  const star5 = (c, cx, cy, ro, ri, col) => {
-    const pts = [];
-    for (let i = 0; i < 10; i++) { const r = i % 2 ? ri : ro, ang = -Math.PI / 2 + (i * Math.PI) / 5; pts.push([cx + Math.cos(ang) * r, cy + Math.sin(ang) * r]); }
-    c.fillStyle = col;
-    for (let y = Math.floor(cy - ro); y <= Math.ceil(cy + ro); y++) for (let x = Math.floor(cx - ro); x <= Math.ceil(cx + ro); x++) {
-      let inside = false;
-      for (let i = 0, j = 9; i < 10; j = i++) {
-        const [xi, yi] = pts[i], [xj, yj] = pts[j];
-        if ((yi > y + 0.5) !== (yj > y + 0.5) && x + 0.5 < ((xj - xi) * (y + 0.5 - yi)) / (yj - yi) + xi) inside = !inside;
-      }
-      if (inside) c.fillRect(x, y, 1, 1);
-    }
-  };
-
-  icon('snowman', (c) => {
-    D(c, 16, 24, 7, '#9fb0d0'); D(c, 16, 24, 6, '#ffffff'); D(c, 16, 14, 5, '#9fb0d0'); D(c, 16, 14, 4, '#ffffff');
-    D(c, 16, 6, 4, '#9fb0d0'); D(c, 16, 6, 3, '#ffffff'); E(c, 14, 22, 2, 2, '#e3ecff');
-    R(c, 12, 0, 8, 3, '#222'); R(c, 10, 3, 12, 1, '#222'); R(c, 12, 2, 8, 1, '#d8322e');
-    R(c, 14, 5, 1, 1, '#222'); R(c, 18, 5, 1, 1, '#222'); R(c, 16, 7, 6, 1, '#ff8a2a'); R(c, 20, 7, 1, 1, '#d8322e');
-    R(c, 11, 10, 11, 2, '#2f9e4a'); R(c, 11, 11, 2, 4, '#2f9e4a');
-    D(c, 16, 15, 1, '#222'); D(c, 16, 20, 1, '#222'); D(c, 16, 25, 1, '#222');
-    R(c, 3, 13, 6, 1, '#6b4423'); R(c, 4, 11, 1, 3, '#6b4423'); R(c, 23, 13, 6, 1, '#6b4423'); R(c, 27, 11, 1, 3, '#6b4423');
-  });
-
-  icon('present', (c) => {
-    R(c, 4, 13, 24, 17, '#2f9e4a'); R(c, 4, 13, 3, 17, '#3fae5c'); R(c, 25, 13, 3, 17, '#1f7a3a');
-    R(c, 2, 8, 28, 6, '#3fae5c'); R(c, 2, 8, 28, 1, '#6fd08a'); R(c, 2, 13, 28, 1, '#1f7a3a');
-    R(c, 14, 8, 4, 22, '#d8322e'); R(c, 14, 8, 1, 22, '#ee6a62');
-    E(c, 11, 5, 5, 3, '#d8322e'); E(c, 21, 5, 5, 3, '#d8322e'); E(c, 11, 5, 2, 1, '#a01820'); E(c, 21, 5, 2, 1, '#a01820'); D(c, 16, 6, 2, '#a01820');
-  });
-
-  icon('star', (c) => {
-    D(c, 16, 16, 15, 'rgba(255,230,120,0.25)');
-    star5(c, 16, 17, 15, 6.5, '#a67c00'); star5(c, 16, 17, 13.5, 5.5, '#ffd84a'); star5(c, 15, 16, 8, 3.2, '#fff3a0');
-  });
-
-  icon('snowflake', (c) => {
-    c.fillStyle = '#7fb0e8';
-    for (let a = 0; a < 6; a++) {
-      const ang = (a * Math.PI) / 3;
-      for (let t = 0; t <= 14; t++) {
-        const x = 16 + Math.cos(ang) * t, y = 16 + Math.sin(ang) * t;
-        c.fillRect(Math.round(x), Math.round(y), 2, 2);
-        if (t === 6 || t === 10) for (const s of [-1, 1]) for (let u = 1; u <= 3; u++) {
-          const bx = x + Math.cos(ang + s * 0.9) * u, by = y + Math.sin(ang + s * 0.9) * u; c.fillRect(Math.round(bx), Math.round(by), 2, 2);
-        }
-      }
-    }
-    D(c, 16, 16, 2, '#eaf4ff');
-  });
-
-  icon('fireplace', (c) => {
-    R(c, 2, 4, 28, 4, '#8a6a4a'); R(c, 0, 2, 32, 3, '#a8845c');
-    for (let y = 8; y < 32; y += 4) for (let x = (y / 4) % 2 ? 0 : -3; x < 32; x += 8) { R(c, x + 2, y, 6, 3, '#a8503a'); }
-    R(c, 6, 12, 20, 20, '#2a1a14'); R(c, 4, 10, 2, 22, '#6e4a36'); R(c, 26, 10, 2, 22, '#6e4a36');
-    R(c, 8, 28, 16, 3, '#5a3a20'); R(c, 10, 26, 12, 3, '#7a5230');
-    E(c, 16, 22, 6, 6, '#ff6a1a'); E(c, 16, 23, 4, 5, '#ffa02a'); E(c, 16, 25, 2, 3, '#ffe066'); R(c, 15, 15, 2, 4, '#ff6a1a');
-    E(c, 10, 18, 2, 3, '#ff8a2a'); E(c, 22, 19, 2, 3, '#ff8a2a');
-  });
-
   icon('candycane', (c) => {
     const put = (x, y) => { c.fillStyle = ((x + y) >> 1) % 2 === 0 ? '#d8322e' : '#ffffff'; c.fillRect(x, y, 1, 1); };
     for (let y = 11; y < 31; y++) for (let x = 12; x < 18; x++) put(x, y);
@@ -383,6 +311,82 @@ function iconArt2(scene) {
     R(c, 25, 15, 4, 2, '#f4f4fb'); R(c, 28, 15, 2, 9, '#f4f4fb'); R(c, 25, 22, 4, 2, '#f4f4fb'); R(c, 26, 17, 1, 5, 'rgba(0,0,0,0)');
     E(c, 15, 12, 10, 2, '#6a3a1e'); E(c, 15, 12, 8, 1, '#8a5230');
     D(c, 11, 10, 3, '#ffffff'); D(c, 17, 9, 3, '#ffffff'); D(c, 21, 11, 2, '#ffffff'); R(c, 12, 8, 1, 1, '#e3ecff');
+  });
+
+  icon('icicle', (c) => {
+    R(c, 0, 2, 32, 5, '#8a4a34'); R(c, 0, 5, 32, 2, '#6b3626');
+    R(c, 0, 0, 32, 4, '#ffffff'); for (let x = 0; x < 32; x += 7) E(c, x + 3, 4, 3, 2, '#ffffff');
+    [[4, 13, 2], [11, 20, 3], [19, 24, 3], [27, 12, 2]].forEach(([x, len, r]) => {
+      for (let y = 0; y < len; y++) { const w = Math.max(0, Math.round(r * (1 - y / len))); R(c, x - w - 1, 6 + y, w * 2 + 3, 1, '#4a8fd0'); R(c, x - w, 6 + y, w * 2 + 1, 1, '#a9dcff'); R(c, x - w, 6 + y, 1, 1, '#ffffff'); }
+    });
+    D(c, 19, 31, 0, '#4a8fd0'); R(c, 11, 28, 1, 2, '#4a8fd0');
+  });
+
+  icon('sleigh', (c) => {
+    D(c, 11, 8, 5, '#6b4423'); D(c, 11, 8, 4, '#a8743c'); R(c, 9, 2, 5, 3, '#d8322e');
+    R(c, 17, 7, 8, 8, '#2f9e4a'); R(c, 20, 7, 2, 8, '#ffd84a'); R(c, 17, 9, 8, 1, '#ffd84a');
+    R(c, 3, 8, 4, 8, '#a01820'); R(c, 2, 6, 5, 3, '#ffd84a');
+    R(c, 3, 13, 24, 9, '#d8322e'); R(c, 3, 19, 24, 3, '#a01820'); R(c, 3, 13, 24, 2, '#ffd84a');
+    R(c, 25, 9, 3, 10, '#d8322e'); R(c, 27, 6, 3, 6, '#d8322e'); R(c, 26, 5, 4, 2, '#ffd84a');
+    D(c, 10, 18, 1, '#ffd84a'); D(c, 15, 18, 1, '#ffd84a'); D(c, 20, 18, 1, '#ffd84a');
+    R(c, 7, 22, 2, 5, '#8a5a30'); R(c, 21, 22, 2, 5, '#8a5a30');
+    R(c, 1, 27, 27, 2, '#a67c00'); R(c, 28, 25, 2, 3, '#a67c00'); R(c, 29, 21, 2, 5, '#a67c00');
+  });
+
+  icon('chestnuts', (c) => {
+    const nut = (x, y) => {
+      D(c, x, y, 6, '#3d1a0c'); D(c, x, y, 5, '#8a3a1a'); R(c, x - 1, y - 8, 2, 3, '#3d1a0c');
+      E(c, x, y + 4, 4, 1, '#d9b98a'); E(c, x - 2, y - 2, 1, 2, '#d98a5a'); R(c, x + 3, y - 2, 1, 4, '#6a2810');
+    };
+    E(c, 16, 27, 15, 4, '#3a3a48'); E(c, 16, 26, 13, 3, '#5a5a6c');
+    nut(9, 20); nut(23, 20); nut(16, 13);
+    R(c, 5, 8, 1, 4, '#dfe6f4'); R(c, 6, 5, 1, 3, '#dfe6f4'); R(c, 26, 8, 1, 4, '#dfe6f4'); R(c, 25, 5, 1, 3, '#dfe6f4');
+  });
+
+  icon('garland', (c) => {
+    const at = (x) => 8 + Math.round(14 * (1 - ((x - 16) / 16) ** 2));
+    for (let x = 0; x < 32; x += 1) { D(c, x, at(x), 3, x % 3 ? '#1f7a3a' : '#2c8a45'); }
+    for (let x = 1; x < 32; x += 3) { R(c, x, at(x) - 4, 1, 3, '#52c070'); R(c, x + 1, at(x) + 2, 1, 3, '#3fae5c'); }
+    [[4, '#ffd84a'], [10, '#d8322e'], [16, '#4db8ff'], [22, '#ffd84a'], [28, '#d8322e']].forEach(([x, col]) => { D(c, x, at(x) + 1, 2, col); R(c, x - 1, at(x), 1, 1, '#ffffff'); });
+    [2, 29].forEach((x) => { E(c, x - 2, 6, 3, 2, '#d8322e'); E(c, x + 3, 6, 3, 2, '#d8322e'); R(c, x - 2, 8, 2, 6, '#a01820'); R(c, x + 2, 8, 2, 6, '#a01820'); D(c, x, 6, 1, '#ffd84a'); });
+  });
+
+  icon('eggnog', (c) => {
+    R(c, 7, 8, 16, 21, '#b9d4ea'); R(c, 8, 9, 14, 17, '#ffe9ae'); R(c, 19, 9, 3, 17, '#f0cf85'); R(c, 9, 12, 2, 12, '#fffbe8'); R(c, 8, 27, 14, 1, '#e4f2ff');
+    R(c, 23, 12, 4, 2, '#b9d4ea'); R(c, 26, 13, 2, 10, '#b9d4ea'); R(c, 23, 22, 4, 2, '#b9d4ea');
+    E(c, 15, 8, 8, 3, '#ffffff'); D(c, 11, 6, 3, '#ffffff'); D(c, 17, 5, 3, '#ffffff'); R(c, 9, 9, 13, 1, '#e8e0cc');
+    [[10, 5], [14, 6], [17, 4], [19, 7], [12, 8]].forEach(([x, y]) => R(c, x, y, 1, 1, '#a0561a'));
+    for (let y = 0; y < 8; y++) R(c, 22 - Math.round(y / 2), y, 2, 1, y % 4 < 2 ? '#8a4a14' : '#b5651d');
+  });
+
+  icon('mincepie', (c) => {
+    E(c, 16, 27, 15, 4, '#c9c9d8'); E(c, 16, 26, 13, 3, '#f4f4fb');
+    for (let y = 0; y < 10; y++) { const w = 12 - Math.round(y / 3); R(c, 16 - w, 16 + y, w * 2 + 1, 1, '#c07a30'); }
+    for (let x = 6; x < 28; x += 4) R(c, x, 17, 1, 8, '#8f5418');
+    E(c, 16, 14, 14, 6, '#8f5418'); E(c, 16, 13, 14, 6, '#e0a04c'); E(c, 16, 13, 11, 4, '#6a2020');
+    [[10, 12], [22, 12], [12, 15], [20, 15], [16, 10]].forEach(([x, y]) => D(c, x, y, 1, '#a83a3a'));
+    R(c, 14, 8, 5, 11, '#f0bc6a'); R(c, 9, 11, 15, 4, '#f0bc6a'); R(c, 12, 9, 9, 8, '#f0bc6a');
+    [[13, 10], [18, 11], [15, 14], [20, 13], [11, 12], [17, 16]].forEach(([x, y]) => R(c, x, y, 1, 1, '#ffffff'));
+    leaf(c, 27, 24, 5, 1, 200, '#1f7a3a'); D(c, 28, 25, 1, '#d8322e');
+  });
+
+  icon('nutcracker', (c) => {
+    R(c, 11, 0, 11, 6, '#22264a'); R(c, 10, 5, 13, 2, '#ffd84a'); R(c, 15, 1, 3, 3, '#ffd84a');
+    R(c, 11, 7, 11, 8, '#ffd2a6'); R(c, 9, 7, 2, 7, '#ffffff'); R(c, 22, 7, 2, 7, '#ffffff');
+    R(c, 13, 8, 2, 2, '#222'); R(c, 18, 8, 2, 2, '#222'); R(c, 16, 9, 1, 2, '#e09a78'); R(c, 12, 11, 9, 1, '#5a3a20');
+    R(c, 13, 12, 7, 2, '#ffffff'); R(c, 15, 12, 1, 2, '#9a9aa8'); R(c, 17, 12, 1, 2, '#9a9aa8'); R(c, 14, 14, 5, 3, '#ffffff');
+    R(c, 10, 16, 13, 8, '#d8322e'); R(c, 14, 16, 5, 2, '#ffffff'); R(c, 16, 18, 1, 6, '#ffd84a'); R(c, 12, 19, 3, 1, '#ffd84a'); R(c, 18, 19, 3, 1, '#ffd84a');
+    R(c, 6, 16, 4, 9, '#a01820'); R(c, 23, 16, 4, 9, '#a01820'); R(c, 5, 15, 5, 2, '#ffd84a'); R(c, 23, 15, 5, 2, '#ffd84a'); R(c, 6, 25, 4, 2, '#ffd2a6'); R(c, 23, 25, 4, 2, '#ffd2a6');
+    R(c, 10, 23, 13, 2, '#22264a'); R(c, 11, 25, 5, 5, '#ffffff'); R(c, 17, 25, 5, 5, '#ffffff'); R(c, 10, 28, 6, 4, '#222'); R(c, 17, 28, 6, 4, '#222');
+  });
+
+  icon('chimney', (c) => {
+    [[17, 6, 3], [21, 3, 3], [14, 3, 2], [25, 1, 2]].forEach(([x, y, r]) => D(c, x, y, r, 'rgba(225,232,248,0.9)'));
+    R(c, 9, 12, 14, 18, '#7a3626');
+    for (let y = 13; y < 28; y += 3) for (let x = (y % 2) ? 9 : 6; x < 23; x += 5) { const l = Math.max(9, x), r = Math.min(23, x + 4); if (r > l) R(c, l, y, r - l, 2, '#c0563a'); }
+    R(c, 7, 9, 18, 4, '#8a4030'); R(c, 7, 7, 18, 3, '#ffffff'); R(c, 8, 10, 3, 2, '#ffffff'); R(c, 18, 10, 4, 1, '#ffffff'); R(c, 12, 7, 8, 1, '#3a2420');
+    for (let y = 0; y < 9; y++) R(c, 0, 23 + y, 32, 1, y < 4 ? '#ffffff' : '#dfe8fa');
+    for (let x = 1; x < 32; x += 6) E(c, x + 2, 23, 3, 1, '#ffffff'); R(c, 0, 30, 32, 2, '#6b4a5a');
   });
 }
 
