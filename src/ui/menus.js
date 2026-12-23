@@ -1,4 +1,5 @@
-import { h, btn, overlay, closeSlot, esc } from './dom.js';
+import { h, btn, overlay, closeSlot, esc, shuffle } from './dom.js';
+import { QUESTIONS } from '../questions.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 
@@ -89,6 +90,17 @@ function wordCard(w) {
   return el;
 }
 
+// A random question to think about; the button goes through all of them before any comes again.
+function thinkCard() {
+  const el = h('div', 'think', '<h3>A question to think about</h3><p aria-live="polite"></p>');
+  const list = shuffle(QUESTIONS);
+  let i = 0;
+  const show = () => { el.querySelector('p').innerHTML = `<span>${esc(list[i % list.length]).replace(/\*(.+?)\*/g, '<b>$1</b>')}</span>`; };
+  show();
+  el.appendChild(btn('ANOTHER QUESTION', 'ghost small', () => { i += 1; show(); }));
+  return el;
+}
+
 // Final screen: total score and the words of this game, split by the check in round 3.
 export function showSummary({ total, best, rounds, remembered, review, onAgain, onMenu }) {
   const c = h('div', 'card');
@@ -96,6 +108,7 @@ export function showSummary({ total, best, rounds, remembered, review, onAgain, 
   c.innerHTML = `<h2>Well done!</h2><div class="ornament">&#10043; &#10043; &#10043;</div>
     <div class="scorebox">${total}</div><div>total score &middot; ${total > best ? 'your best game!' : `best game: ${best}`}</div>
     <div style="margin:8px 0;font-size:15px">${lines}</div>`;
+  c.appendChild(thinkCard());
   const group = (title, words, cls) => {
     if (!words.length) return;
     const g = h('div', `wgroup ${cls}`, `<h3>${title} <span>${words.length}</span></h3>`);

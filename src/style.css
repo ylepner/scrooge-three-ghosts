@@ -166,3 +166,8 @@ canvas { display: block; touch-action: none; }
 .card .how .keys { margin-top: 12px; padding-top: 8px; border-top: 1px solid #b79a4a; font-size: 13px; color: #6a5a4a; }
 .how h3 { font-variant: normal; letter-spacing: .02em; }
 .menu .buttons:has(.rounds) { padding-bottom: 1vh; }   /* more buttons: keep Scrooge's feet in sight */
+
+/* the question on the final screen */
+.think { margin: 12px 0; padding: 12px; background: #fbf3d9; border: 2px solid var(--gold); border-radius: 10px; }
+.card .think p { display: flex; align-items: center; justify-content: center; min-height: 4.1em; margin: 6px 0; font-size: 17px; font-style: italic; }
+.think b { color: var(--burgundy); }
