@@ -90,14 +90,47 @@ function wordCard(w) {
   return el;
 }
 
+// Copy text; the old way is for pages opened without https, where the clipboard API does not exist.
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* try the old way */ }
+  const t = h('textarea');
+  t.value = text; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;user-select:text;-webkit-user-select:text';
+  document.body.appendChild(t);
+  t.select(); t.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { /* not possible here */ }
+  t.remove();
+  return ok;
+}
+
+// quiet text buttons: the question itself must stay the main thing on the card
+const COPY_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="9" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v6A1.5 1.5 0 0 0 4 10.5"/></svg>';
+function link(html, onClick) {
+  const b = h('button', 'link', html);
+  b.type = 'button';
+  b.addEventListener('click', () => { sfx.play('click'); onClick(); });
+  return b;
+}
+
 // A random question to think about; the button goes through all of them before any comes again.
 function thinkCard() {
   const el = h('div', 'think', '<h3>A question to think about</h3><p aria-live="polite"></p>');
   const list = shuffle(QUESTIONS);
   let i = 0;
-  const show = () => { el.querySelector('p').innerHTML = `<span>${esc(list[i % list.length]).replace(/\*(.+?)\*/g, '<b>$1</b>')}</span>`; };
+  let timer = 0;
+  const copy = link('', async () => {
+    const ok = await copyText(list[i % list.length].replace(/\*/g, ''));
+    label(ok ? 'Copied' : 'No access');
+    clearTimeout(timer); timer = setTimeout(() => label('Copy'), 1600);
+  });
+  const label = (t) => { copy.innerHTML = `${COPY_ICON}<span>${t}</span>`; };
+  const show = () => { clearTimeout(timer); label('Copy'); el.querySelector('p').innerHTML = `<span>${esc(list[i % list.length]).replace(/\*(.+?)\*/g, '<b>$1</b>')}</span>`; };
   show();
-  el.appendChild(btn('ANOTHER QUESTION', 'ghost small', () => { i += 1; show(); }));
+  const row = h('div', 'think-row');
+  const next = link('<span>Another question &rsaquo;</span>', () => { i += 1; show(); });
+  next.classList.add('next');
+  row.append(copy, next);
+  el.appendChild(row);
   return el;
 }
 
