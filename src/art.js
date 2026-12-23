@@ -72,7 +72,7 @@ const PAST_HOUSES = [
   { w: 80, brick: '#5b1a2e', trim: '#d4a72c' }, { w: 70, brick: '#2d4a3c', trim: '#f3e6c4' },
   { w: 90, brick: '#6b2a1c', trim: '#d4a72c' }, { w: 60, brick: '#3a2a52', trim: '#f3e6c4' }, { w: 60, brick: '#5b1a2e', trim: '#d4a72c' },
 ];
-const PRESENT_HOUSES = [
+export const PRESENT_HOUSES = [
   { w: 80, brick: '#c9453f', trim: '#fff2cf' }, { w: 70, brick: '#2f9e6a', trim: '#fff2cf' },
   { w: 90, brick: '#e0a23a', trim: '#fff7e0' }, { w: 60, brick: '#3f7fd0', trim: '#fff2cf' }, { w: 60, brick: '#a14fb0', trim: '#fff2cf' },
 ];
@@ -136,6 +136,7 @@ export function buildTextures(scene) {
   nearStreet(scene);
   // ---- Christmas Present: warm, colourful, festive ----
   nearStreet(scene, 'near_p', PRESENT_HOUSES, true);
+  nearStreet(scene, 'near_pd', PRESENT_HOUSES, false, '#ffcf5a', 0);   // the same houses, dark and undecorated
   // ---- Christmas Yet to Come: dark, cold, foggy ----
   nearStreet(scene, 'near_f', FUTURE_HOUSES, false, '#5f7fb0', 0.2);
   graveArt(scene);

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop, NUM_FONT } from '../ui.js';
+import { setupCam, txt, pop, bubble, NUM_FONT } from '../ui.js';
+import { PRESENT_HOUSES } from '../art.js';
 import { HD_SCALE, RUN_FRAMES, GHOST_FRAMES } from '../art-hd.js';
 import { buildWorld } from '../world.js';
 import { GROUND_Y, L2 } from '../config.js';
@@ -21,6 +22,7 @@ export default class Present extends Phaser.Scene {
     setupCam(this);
     clearUI();
     this.world = buildWorld(this, '_p');
+    this.buildStreet();
 
     // ----- state -----
     this.running = false; this.paused = false;
@@ -29,11 +31,17 @@ export default class Present extends Phaser.Scene {
     this.words = wordsForRound2(L2.CHALLENGES); this.idx = -1;
     this.falling = []; this.phase = 'wait'; this.timer = L2.FIRST_DELAY; this.spawnQ = [];
     this.cur = null; this.wrongHit = false;
+    this.toss = 0; this.coins = []; this.coinT = 0; this.coinNext = 0; this.coinsDone = false;
     this.prevBest = store.bestOf('present');
     this.dir = 0;
 
     // ----- sprites -----
     this.ghost = this.add.sprite(290, 352, 'hp0').setOrigin(0.5, 1).setScale(2).setDepth(1.6);   // a giant standing behind the houses
+    this.embers = this.add.particles(0, 0, 'wisp_hd', {
+      lifespan: 900, speedX: { min: -18, max: 18 }, speedY: { min: -60, max: -25 }, scale: { start: 0.7, end: 0.1 }, alpha: { start: 0.9, end: 0 },
+      frequency: 90, tint: 0xffb040, blendMode: 'ADD',
+    }).setDepth(1.7);
+    this.torch = this.add.image(0, 0, 'glow').setScale(1.8).setDepth(1.7).setBlendMode(1);
     this.ghostGlow = this.add.image(290, 290, 'glow').setScale(6).setAlpha(0.45).setDepth(1.5).setBlendMode(1);
     this.player = this.add.sprite(this.px, FEET, 'hs_i').setOrigin(0.5, 1).setScale(HD_SCALE).setDepth(10);
     this.shadow = this.add.image(this.px, FEET + 1, 'shadow_hd').setDepth(7);
@@ -44,8 +52,80 @@ export default class Present extends Phaser.Scene {
     showInstructions({
       kicker: 'ROUND 2',
       title: 'Word Rain',
-      onGo: () => { this.running = true; },
+      onGo: () => {
+        this.running = true;
+        this.ghostSays('Come in! and know me better, man!', 2200);          // Stave III
+      },
     });
+  }
+
+  // ---------------------------------------------------------------- the street wakes up
+  // It starts dark; every word caught lights one more thing: five houses, two trees, a star on the tower.
+  buildStreet() {
+    this.lit = 0;
+    this.world.near.setTexture('near_pd').setTint(0x77709a);
+    this.gloom = this.add.rectangle(180, 235, 360, 470, 0x17123c, 0.6).setDepth(1.4);
+    const y = GROUND_Y - 214;
+    let x = 0;
+    const houses = PRESENT_HOUSES.map((o) => {
+      const img = this.add.image(0, y, 'near_p').setOrigin(0, 0).setCrop(x, 0, o.w, 220).setDepth(2.1).setAlpha(0);
+      const spot = { imgs: [img], x: x + o.w / 2, y: y + 110 };
+      x += o.w;
+      return spot;
+    });
+    const tree = (tx) => ({ x: tx, y: FEET - 40, imgs: [this.add.image(tx, FEET - 24, 'glow').setScale(2).setDepth(5).setBlendMode(1).setAlpha(0), this.add.image(tx, FEET + 2, 'xtree').setOrigin(0.5, 1).setScale(4).setDepth(5).setAlpha(0)] });
+    const star = { x: 131, y: GROUND_Y - 286, imgs: [this.add.image(131, GROUND_Y - 286, 'glow').setScale(2.6).setDepth(1.55).setBlendMode(1).setAlpha(0), this.add.image(131, GROUND_Y - 286, 'star').setScale(2.2).setDepth(1.56).setAlpha(0)] };
+    this.lights = [houses[2], houses[0], houses[4], houses[1], houses[3], tree(34), tree(326), star];
+  }
+
+  // sparks fly from (x, y) to the next dark spot and light it
+  lightNext(x, y) {
+    const spot = this.lights[this.lit];
+    if (!spot) return;
+    this.lit += 1;
+    const last = this.lit;
+    for (let i = 0; i < 6; i++) {
+      const s = this.add.image(x, y, 'glow').setScale(0.35).setDepth(70).setBlendMode(1);
+      this.tweens.add({ targets: s, x: spot.x + Phaser.Math.Between(-18, 18), y: spot.y + Phaser.Math.Between(-24, 24), duration: 420 + i * 45, ease: 'Sine.easeIn', onComplete: () => s.destroy() });
+    }
+    this.time.delayedCall(480, () => {
+      sfx.play('jingle'); this.sparks(spot.x, spot.y, 8);
+      this.tweens.add({ targets: spot.imgs, alpha: 1, duration: 450 });
+      this.tweens.add({ targets: this.gloom, fillAlpha: 0.6 * (1 - last / this.lights.length), duration: 600 });
+    });
+  }
+
+  torchAt() { return { x: this.ghost.x - 46, y: this.ghost.y - 142 }; }
+
+  ghostSays(text, ms) { bubble(this, this.ghost.x - 8, this.ghost.y - 146, text, ms, { w: 170, size: 13 }); }
+
+  // ---------------------------------------------------------------- a shower of coins, no question
+  startCoins() {
+    this.phase = 'coins'; this.coinsDone = true; this.coinT = L2.COINS_S; this.coinNext = 0;
+    this.banner('Catch the coins!', '#ffe27a');
+    this.ghostSays('Ho! Ho! Ho!', 1300);
+  }
+
+  updateCoins(dt, time) {
+    this.coinT -= dt; this.coinNext -= dt;
+    if (this.coinT > 0 && this.coinNext <= 0) {
+      this.coinNext = L2.COIN_EVERY; this.toss = 1;
+      const from = this.torchAt(), spr = this.add.image(from.x, from.y, 'coin').setScale(2).setDepth(20);
+      this.coins.push({ spr, x0: from.x, y0: from.y, x: rand(28, 332), y: from.y, t: 0, ph: Math.random() * 6 });
+    }
+    this.coins = this.coins.filter((c) => {
+      c.t += dt;
+      const p = Math.min(1, c.t / L2.TOSS);
+      if (p < 1) { c.spr.setPosition(Phaser.Math.Linear(c.x0, c.x, p), c.y0 - Math.sin(p * Math.PI) * 46 - p * 40); c.y = c.y0 - 40; return true; }
+      c.y += L2.COIN_SPEED * dt; c.spr.setPosition(c.x, c.y); c.spr.scaleX = 2 * Math.abs(Math.cos(time / 170 + c.ph)) + 0.2;
+      if (c.y > FEET - 62 && c.y < FEET && Math.abs(c.x - this.px) < 24) {
+        this.gold += 1; this.goldShown = this.gold; sfx.play('coin'); this.sparks(c.x, c.y, 3);
+        c.spr.destroy(); return false;
+      }
+      if (c.y > FEET + 4) { c.spr.destroy(); return false; }
+      return true;
+    });
+    if (this.coinT <= 0 && !this.coins.length) { this.phase = 'between'; this.timer = 0.5; }
   }
 
   // ---------------------------------------------------------------- HUD
@@ -60,9 +140,9 @@ export default class Present extends Phaser.Scene {
     this.panel.fillStyle(0xf3e6c4, 1); this.panel.fillRoundedRect(12, 58, 332, 62, 10);
     this.panel.lineStyle(3, 0xd4a72c, 1); this.panel.strokeRoundedRect(12, 58, 332, 62, 10);
     this.panel.setAlpha(0);
-    this.clueLabel = txt(this, 178, 68, 'FIND THE WORD THAT MEANS', 10, '#1f4d3a', { ox: 0.5, st: 0 }).setDepth(49).setAlpha(0);
+    this.clueLabel = txt(this, 178, 63, 'FIND THE WORD THAT MEANS', 10, '#1f4d3a', { ox: 0.5, st: 0 }).setDepth(49).setAlpha(0);
     this.readBar = this.add.rectangle(22, 112, 312, 3, 0xd4a72c).setOrigin(0, 0.5).setDepth(49).setAlpha(0);
-    this.clueText = txt(this, 178, 92, '', 13, '#3d0f1b', { ox: 0.5, oy: 0.5, st: 0, w: 310, align: 'center' }).setDepth(49).setAlpha(0);
+    this.clueText = txt(this, 178, 94, '', 13, '#3d0f1b', { ox: 0.5, oy: 0.5, st: 0, w: 310, align: 'center' }).setDepth(49).setAlpha(0);
   }
 
   buildControls() {
@@ -129,8 +209,10 @@ export default class Present extends Phaser.Scene {
     g.fillStyle(0x000000, 0.25); g.fillRoundedRect(-w / 2 + 2, -hgt / 2 + 3, w, hgt, 9);
     g.fillStyle(0xfff6dc, 1); g.fillRoundedRect(-w / 2, -hgt / 2, w, hgt, 9);
     g.lineStyle(2.5, 0xd4a72c, 1); g.strokeRoundedRect(-w / 2, -hgt / 2, w, hgt, 9);
-    const c = this.add.container(spec.x, 128, [g, t]).setDepth(20);
-    return { c, g, t, w, x: spec.x, y: 128, ph: Math.random() * 6, entry: spec.w, ok: spec.w === this.cur.entry };
+    const from = this.torchAt();
+    const c = this.add.container(from.x, from.y, [g, t]).setDepth(20).setScale(0.2);
+    this.toss = 1; sfx.play('throw');
+    return { c, g, t, w, x: spec.x, y: 138, from, fly: 0, ph: Math.random() * 6, entry: spec.w, ok: spec.w === this.cur.entry };
   }
 
   record(correct) {
@@ -152,6 +234,8 @@ export default class Present extends Phaser.Scene {
       this.gold += L2.GOLD_PER_RIGHT;
       this.flyCoins(wd.x, wd.y);
       this.banner('Brilliant!', '#b6ffb0');
+      this.lightNext(wd.x, wd.y);
+      if (this.idx % 2 === 0) this.ghostSays('Ho! Ho!', 1000);
       this.cameras.main.flash(180, 255, 235, 170);
       this.endChallenge();
     } else {
@@ -207,7 +291,10 @@ export default class Present extends Phaser.Scene {
     sfx.play('win');
     this.cameras.main.flash(500, 255, 230, 170);
     this.banner('What a lovely feast!', '#fff2cf');
-    this.time.delayedCall(1800, () => this.showEnd());
+    // whatever is still dark lights up now: everybody gets a festive street
+    const p = this.torchAt(), rest = this.lights.length - this.lit;
+    for (let i = 0; i < rest; i++) this.time.delayedCall(i * 140, () => this.lightNext(p.x, p.y));
+    this.time.delayedCall(2300 + rest * 140, () => this.showEnd());
   }
 
   showEnd() {
@@ -225,12 +312,16 @@ export default class Present extends Phaser.Scene {
   // ---------------------------------------------------------------- loop
   update(time, delta) {
     const dt = Math.min(delta / 1000, 0.05);
-    this.world.update(dt, 30);
+    this.world.update(dt, 0);
     // the jolly ghost sways above the rooftops
     this.ghost.setTexture('hp' + (Math.floor(time / 150) % GHOST_FRAMES));
-    this.ghost.y = 352 + Math.sin(time / 500) * 5;
-    this.ghost.rotation = Math.sin(time / 900) * 0.04;
-    this.ghostGlow.setPosition(286, this.ghost.y - 92).setAlpha(0.4 + Math.sin(time / 300) * 0.06);
+    this.toss = Math.max(0, this.toss - dt * 3);                     // a swing of the torch throws a word
+    this.ghost.y = 352 + Math.sin(time / 500) * 5 - Math.sin(this.toss * Math.PI) * 10;
+    this.ghost.rotation = Math.sin(time / 900) * 0.04 - Math.sin(this.toss * Math.PI) * 0.09;
+    const torch = this.torchAt();
+    this.torch.setPosition(torch.x, torch.y).setScale(1.7 + Math.sin(time / 110) * 0.15 + this.toss * 1.4);
+    this.embers.setPosition(torch.x, torch.y);
+    this.ghostGlow.setPosition(286, this.ghost.y - 92).setAlpha(0.26 + Math.sin(time / 300) * 0.05);
     this.scoreText.setText('SCORE ' + this.score);
     this.goldText.setText('x ' + this.goldShown);
     if (!this.running || this.paused) return;
@@ -255,7 +346,9 @@ export default class Present extends Phaser.Scene {
     // ----- challenge flow -----
     if (this.phase === 'wait' || this.phase === 'between') {
       this.timer -= dt;
-      if (this.timer <= 0) this.nextChallenge();
+      if (this.timer <= 0) { if (this.idx + 1 === L2.COINS_AFTER && !this.coinsDone) this.startCoins(); else this.nextChallenge(); }
+    } else if (this.phase === 'coins') {
+      this.updateCoins(dt, time);
     } else if (this.phase === 'read') {
       this.timer -= dt;
       this.readBar.width = Math.max(0, 312 * (this.timer / this.readTotal));
@@ -264,6 +357,12 @@ export default class Present extends Phaser.Scene {
       this.cur.t += dt;
       while (this.spawnQ.length && this.spawnQ[0].at <= this.cur.t) this.falling.push(this.makeWord(this.spawnQ.shift()));
       for (const wd of [...this.falling]) {
+        if (wd.fly < 1) {                                            // still flying out of the torch
+          wd.fly = Math.min(1, wd.fly + dt / L2.TOSS);
+          const e = 1 - (1 - wd.fly) ** 2;
+          wd.c.setPosition(Phaser.Math.Linear(wd.from.x, wd.x, e), Phaser.Math.Linear(wd.from.y, wd.y, e) - Math.sin(wd.fly * Math.PI) * 14).setScale(0.2 + 0.8 * e);
+          continue;
+        }
         wd.y += this.speed * dt;
         wd.c.y = wd.y; wd.c.x = wd.x + Math.sin(time / 420 + wd.ph) * 6;
         wd.c.rotation = Math.sin(time / 500 + wd.ph) * 0.07;

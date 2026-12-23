@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { setupCam, txt, pop, NUM_FONT } from '../ui.js';
+import { setupCam, txt, pop, bubble, NUM_FONT } from '../ui.js';
 import { HD_SCALE, RUN_FRAMES, GHOST_FRAMES } from '../art-hd.js';
 import { buildWorld } from '../world.js';
 import { W, GROUND_Y, PLAYER_X, L1 } from '../config.js';
@@ -19,6 +19,7 @@ const OBSTACLES = {
   drift: { w: 40, h: 16, scale: 2.5 },
 };
 const rand = (a, b) => a + Math.random() * (b - a);
+const GRUMBLES = ['Humbug!', 'Humbug!', 'Bah! Humbug!', 'Bah!'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 
@@ -42,6 +43,7 @@ export default class Past extends Phaser.Scene {
     this.obstacles = []; this.pickups = []; this.shots = [];
     this.qWords = wordsForRound1(L1.QMARK_AT.length);
     this.qmarks = []; this.qmIdx = 0;
+    this.grumbleT = L1.GRUMBLE_FIRST; this.grumbleBubble = null;
     this.lunge = null; this.lungeIdx = 0; this.caughtBusy = false; this.qIndex = 0; this.answers = [];
     this.prevBest = store.bestOf('past');
 
@@ -141,6 +143,17 @@ export default class Past extends Phaser.Scene {
     const s = this.add.image(PLAYER_X - 6, this.py - 28, 'coin').setScale(1.8).setDepth(12);
     this.shots.push(s);
     sfx.play('throw');
+  }
+
+  // Scrooge grumbles on the run, but never when the bubble could hide a question block or a lunge.
+  grumble(dt) {
+    if (this.grumbleBubble?.active) this.grumbleBubble.y = this.py - 68;      // the bubble jumps with him
+    this.grumbleT -= dt;
+    if (this.grumbleT > 0) return;
+    const next = this.lungeIdx < L1.QUESTION_AT.length ? L1.QUESTION_AT[this.lungeIdx] * L1.RUN_SECONDS - this.runT : 99;
+    if (this.lunge || this.caughtBusy || this.inv > 0 || next < 1.6 || L1.RUN_SECONDS - this.runT < 2 || this.qmarks.some((q) => q.x > 60 && q.x < 370)) return;
+    this.grumbleBubble = bubble(this, PLAYER_X, this.py - 68, pick(GRUMBLES), 1000, { w: 130, size: 14 });
+    this.grumbleT = rand(...L1.GRUMBLE_EVERY);
   }
 
   addScore(n) { this.score = Math.max(0, this.score + n); }
@@ -283,6 +296,8 @@ export default class Past extends Phaser.Scene {
     this.dist += L1.SCROLL * dt;
     this.world.update(dt, L1.SCROLL);
     if (this.inv > 0) this.inv -= dt;
+
+    this.grumble(dt);
 
     // player physics
     this.vy += L1.GRAVITY * dt;

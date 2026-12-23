@@ -19,6 +19,7 @@ export const L1 = {
   LUNGE_CUE: 68,         // gap at which "JUMP!" appears (about half a second before contact)
   DODGE_HEIGHT: 18,      // Scrooge must be this high above the ground at contact
   AFTER_DODGE: 125,      // gap after the ghost missed
+  GRUMBLE_FIRST: 2.5, GRUMBLE_EVERY: [6, 10],  // seconds between Scrooge's "Humbug!"
   START_COINS: 3,
   GAP_START: 115,
   GAP_MAX: 150,
@@ -50,7 +51,10 @@ export const L3 = {
 // Level 2: Word Rain
 export const L2 = {
   CHALLENGES: 8,
-  FIRST_DELAY: 0.9,
+  FIRST_DELAY: 2.7,      // the ghost greets Scrooge first
+  TOSS: 0.55,            // seconds a word flies from the ghost's torch to the top of the screen
+  COINS_AFTER: 4,        // after this many words: a short shower of coins, no question
+  COINS_S: 5, COIN_EVERY: 0.26, COIN_SPEED: 175,
   BETWEEN: 1.3,          // pause after each challenge (seconds)
   SPEED_START: 68,       // px/s fall speed of the first words
   SPEED_STEP: 7,         // faster every challenge
