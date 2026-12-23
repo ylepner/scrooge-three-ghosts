@@ -2,13 +2,35 @@
 let ctx = null;
 let noiseBuf = null;
 let muted = false;
+let frozen = false;      // the pause menu stopped the sound on purpose
 try { muted = JSON.parse(localStorage.getItem('stg_save_v1') || '{}').muted === true; } catch (e) { /* ignore */ }
 
 export function initAudio() {
   try {
-    if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // a phone may interrupt the sound right after it started: wake it again without waiting for a tap
+      ctx.onstatechange = () => { if (ctx.state !== 'running' && !frozen && !document.hidden) setTimeout(wake, 60); };
+    }
     if (ctx.state !== 'running') ctx.resume();
   } catch (e) { ctx = null; }
+}
+function wake() {
+  try { if (ctx && !frozen && ctx.state !== 'running') Promise.resolve(ctx.resume()).catch(() => {}); } catch (e) { /* ignore */ }
+}
+
+// True as soon as sound really runs (the audio clock moves), false when it still does not after `ms`.
+async function audioReady(ms) {
+  const end = performance.now() + ms;
+  let last = -1, good = 0;
+  while (performance.now() < end) {
+    if (ctx && ctx.state === 'running' && ctx.currentTime > last && last >= 0) good += 1; else good = 0;
+    if (good >= 3) return true;
+    last = ctx ? ctx.currentTime : -1;
+    wake();
+    await new Promise((r) => setTimeout(r, 80));
+  }
+  return false;
 }
 
 // Mobile browsers only unlock audio on a finished tap (touchend / click), not on touchstart.
@@ -33,7 +55,8 @@ export function installAudioUnlock() {
   // then stops, so the speech engine is not woken on every tap (that made phones stutter).
   let done = false, busy = false, primed = false;
   const unlock = () => {
-    if (done) { try { if (ctx && ctx.state !== 'running') ctx.resume(); } catch (e) { /* ignore */ } return; }
+    if (frozen) return;                    // taps inside the pause menu must not wake the sound
+    if (done) { wake(); return; }
     if (busy) return;
     busy = true;
     try {
@@ -175,6 +198,7 @@ let music = null;
 function stopMusic() {
   if (!music) return;
   const m = music; music = null;
+  clearInterval(m.timer);
   try { m.gain.setTargetAtTime(0, ctx.currentTime, 0.12); setTimeout(() => m.disconnect(), 800); } catch (e) { /* ignore */ }
 }
 function playCarol() {
@@ -187,14 +211,32 @@ function playCarol() {
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     o.connect(g).connect(music); o.start(t); o.stop(t + len + 0.02);
   };
-  const t0 = ctx.currentTime + 0.1;
+  // Every note with its beat, in order. Notes are handed to the audio clock just before they sound:
+  // if the sound sleeps or its clock jumps, the tune goes on from the same place instead of being lost.
+  const list = [];
   let beat = 0;
   CAROL.forEach(([n, b]) => {
-    const t = t0 + beat * BEAT, len = Math.max(0.7, b * BEAT * 1.3);
-    note(NOTE[n], t, len, 0.075, 'triangle'); note(NOTE[n] * 2, t, len * 0.5, 0.018, 'sine');
+    const at = beat, len = Math.max(0.7, b * BEAT * 1.3);
+    list.push([at, (t) => { note(NOTE[n], t, len, 0.075, 'triangle'); note(NOTE[n] * 2, t, len * 0.5, 0.018, 'sine'); }]);
     beat += b;
   });
-  BASS.forEach((f, i) => { const t = t0 + (1 + i * 4) * BEAT; note(f, t, 1.2, 0.05, 'triangle'); if (i < BASS.length - 1) note(f * 1.5, t + 2 * BEAT, 0.8, 0.025, 'triangle'); });
+  BASS.forEach((f, k) => {
+    list.push([1 + k * 4, (t) => note(f, t, 1.2, 0.05, 'triangle')]);
+    if (k < BASS.length - 1) list.push([3 + k * 4, (t) => note(f * 1.5, t, 0.8, 0.025, 'triangle')]);
+  });
+  list.sort((a, b) => a[0] - b[0]);
+  let t0 = null, k = 0;
+  const me = music;
+  const feed = () => {
+    if (ctx.state !== 'running') { wake(); return; }
+    const now = ctx.currentTime;
+    if (t0 === null) t0 = now + 0.1;
+    if (k < list.length && t0 + list[k][0] * BEAT < now - 0.05) t0 = now + 0.05 - list[k][0] * BEAT;
+    while (k < list.length && t0 + list[k][0] * BEAT < now + 0.6) { list[k][1](Math.max(now, t0 + list[k][0] * BEAT)); k += 1; }
+    if (k >= list.length) clearInterval(me.timer);
+  };
+  me.timer = setInterval(feed, 150);
+  feed();
 }
 
 const SOUNDS = {
@@ -228,17 +270,19 @@ export const sfx = {
   get muted() { return muted; },
   toggle() {
     muted = !muted;
-    if (muted) stopMusic();
+    if (music) music.gain.value = muted ? 0 : 1;      // the tune goes on silently
     if (muted) { try { window.speechSynthesis?.cancel(); } catch (e) { /* ignore */ } }
     return muted;
   },
   carol: playCarol,
+  ready: audioReady,
   stopMusic,
   speak,
   voice: playVoice,
   // Pause menu: freeze every sound (synth, recorded voice, speech) and thaw it on resume.
   freeze(on) {
     try {
+      frozen = on;
       if (on) { ctx?.suspend(); window.speechSynthesis?.pause(); }
       else { ctx?.resume(); window.speechSynthesis?.resume(); }
     } catch (e) { /* ignore */ }

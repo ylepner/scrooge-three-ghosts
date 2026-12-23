@@ -4,6 +4,7 @@ import { sfx } from '../audio.js';
 import { GROUND_Y } from '../config.js';
 import { FAR_H, HD_SCALE, GHOST_FRAMES, paintPage } from '../art-hd.js';
 import { OFFICE as WIN } from '../art-story.js';
+import { h, btn, overlay, closeSlot } from '../ui/dom.js';
 
 const FEET = GROUND_Y + 8;
 const DESK = { x: 74, y: FEET + 4 };                 // left edge and floor line of Scrooge's desk
@@ -50,6 +51,8 @@ export default class Eve extends Story {
   async story() {
     const boyX = WIN.x + 66;
     await this.wait(600);
+    await this.soundOn();
+    if (this.left) return;                                           // skipped meanwhile
     // a boy sings at the window (the same carol closes the game at the dinner)
     this.tweens.add({ targets: this.boy, x: boyX, duration: 500 });
     await this.wait(550);
@@ -84,6 +87,17 @@ export default class Eve extends Story {
     this.cameras.main.fadeOut(400, 6, 9, 32);
     await this.wait(430);
     this.go('Past');
+  }
+
+  // The scene opens with a song right after the first tap of the game. If this phone needs one more tap for sound, ask for it.
+  async soundOn() {
+    if (sfx.muted || await sfx.ready(1500) || this.left) return;
+    await new Promise((res) => {
+      const c = h('div', 'card', '<h2>Christmas Eve</h2><div class="ornament">&#10043; &#10043; &#10043;</div>');
+      c.appendChild(btn('TAP TO BEGIN', '', () => { closeSlot('intro'); res(); }));
+      overlay(c, { slot: 'intro' });
+    });
+    await sfx.ready(1500);
   }
 
   note(x) {
