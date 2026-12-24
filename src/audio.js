@@ -5,31 +5,34 @@ let muted = false;
 let frozen = false;      // the pause menu stopped the sound on purpose
 try { muted = JSON.parse(localStorage.getItem('stg_save_v1') || '{}').muted === true; } catch (e) { /* ignore */ }
 
-export function initAudio() {
+let broken = false;      // the sound did not start in time: the next tap builds it anew
+let mark = null;         // [audio clock, real time] at the last tap: shows a clock that stands still
+
+function initAudio() {
   try {
     if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const c = new (window.AudioContext || window.webkitAudioContext)();
       // a phone may interrupt the sound right after it started: wake it again without waiting for a tap
-      ctx.onstatechange = () => { if (ctx.state !== 'running' && !frozen && !document.hidden) setTimeout(wake, 60); };
+      c.onstatechange = () => { mark = null; if (c === ctx && c.state !== 'running' && !frozen && !document.hidden) setTimeout(wake, 60); };
+      ctx = c;
     }
-    if (ctx.state !== 'running') ctx.resume();
+    wake();
   } catch (e) { ctx = null; }
 }
 function wake() {
   try { if (ctx && !frozen && ctx.state !== 'running') Promise.resolve(ctx.resume()).catch(() => {}); } catch (e) { /* ignore */ }
 }
 
-// True as soon as sound really runs (the audio clock moves), false when it still does not after `ms`.
+// True as soon as sound really runs (the audio clock moves, usually within 0.1 s), false when it still does not after `ms`.
 async function audioReady(ms) {
   const end = performance.now() + ms;
-  let last = -1, good = 0;
+  let c = null, from = 0;
   while (performance.now() < end) {
-    if (ctx && ctx.state === 'running' && ctx.currentTime > last && last >= 0) good += 1; else good = 0;
-    if (good >= 3) return true;
-    last = ctx ? ctx.currentTime : -1;
-    wake();
-    await new Promise((r) => setTimeout(r, 80));
+    if (!ctx || ctx !== c || ctx.state !== 'running') { c = ctx; from = ctx ? ctx.currentTime : 0; wake(); }
+    else if (ctx.currentTime - from > 0.05) { broken = false; return true; }
+    await new Promise((r) => setTimeout(r, 30));
   }
+  broken = true;
   return false;
 }
 
@@ -49,42 +52,42 @@ function silentWavUrl() {
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
 
-export function installAudioUnlock() {
-  // Runs on a FINISHED tap (touchend / click / key): phones refuse to unlock audio on pointerup.
-  // It repeats on later taps until it really worked (audio context running and the silent loop playing),
-  // then stops, so the speech engine is not woken on every tap (that made phones stutter).
-  let done = false, busy = false, primed = false;
-  const unlock = () => {
-    if (frozen) return;                    // taps inside the pause menu must not wake the sound
-    if (done) { wake(); return; }
-    if (busy) return;
-    busy = true;
-    try {
-      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+// Runs on every FINISHED tap (touchend / click / key): phones refuse to start audio on pointerup.
+// It only repairs what is not working at the moment, so an ordinary tap costs nothing.
+function heal() {
+  if (frozen) return;                      // taps inside the pause menu must not wake the sound
+  try {
+    if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+    const now = performance.now();
+    const stuck = ctx && ctx.state === 'running' && mark && now - mark[1] > 700 && ctx.currentTime === mark[0];
+    if (ctx && (broken || stuck || ctx.state === 'closed')) {
+      const old = ctx;
+      stopMusic(); ctx = null; voiceSrc = null; mark = null;
+      try { Promise.resolve(old.close()).catch(() => {}); } catch (e) { /* ignore */ }
+    }
+    broken = false;
+    if (!ctx) {
       initAudio();
-      if (!silentEl) {
-        silentEl = new Audio(silentWavUrl());
-        silentEl.loop = true;
-        silentEl.setAttribute('playsinline', '');
-      }
-      if (!primed) {                       // wake the speech engine once, inside a real tap
-        primed = true;
-        try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis?.speak(u); } catch (e) { /* ignore */ }
-      }
-      if (ctx) {
-        const buf = ctx.createBuffer(1, 1, 22050);
-        const src = ctx.createBufferSource();
-        src.buffer = buf; src.connect(ctx.destination); src.start(0);
-      }
-      Promise.resolve(silentEl.play()).then(() => true, () => false).then((played) => {
-        Promise.resolve(ctx ? ctx.resume() : null).catch(() => {}).then(() => {
-          if (played && ctx && ctx.state === 'running') { done = true; setTimeout(preloadVoices, 300); }
-          busy = false;
-        });
-      });
-    } catch (e) { busy = false; }
-  };
-  ['touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, 22050); src.connect(ctx.destination); src.start(0);
+      setTimeout(preloadVoices, 300);
+    }
+    wake();
+    if (!mark || now - mark[1] > 700) mark = ctx.state === 'running' ? [ctx.currentTime, now] : null;
+    if (!silentEl) {
+      silentEl = new Audio(silentWavUrl());
+      silentEl.loop = true;
+      silentEl.setAttribute('playsinline', '');
+    }
+    if (silentEl.paused) Promise.resolve(silentEl.play()).catch(() => {});
+  } catch (e) { /* ignore */ }
+}
+export function installAudioUnlock() {
+  ['touchend', 'click', 'keydown'].forEach((ev) => document.addEventListener(ev, heal, { passive: true }));
+  // back from another app or tab: the phone has stopped everything
+  const back = () => { if (document.hidden || frozen || !ctx) return; mark = null; wake(); if (silentEl?.paused) Promise.resolve(silentEl.play()).catch(() => {}); };
+  document.addEventListener('visibilitychange', back);
+  window.addEventListener('pageshow', back);
 }
 
 function tone(freq, dur, type = 'square', vol = 0.06, slideTo = 0, delay = 0) {
@@ -155,16 +158,23 @@ Object.entries(import.meta.glob('./assets/voice/*.{mp3,wav,m4a,ogg}', { eager: t
   .forEach(([path, url]) => { VOICE_URLS[path.split('/').pop().replace(/\.[^.]+$/, '')] = url; });
 // Voice clips are played through WebAudio (same path as the sound effects, which phones already allow),
 // not through <audio> elements or speech synthesis, which iPhones restrict. Clips are decoded once and cached.
-const voiceBuf = {};          // id -> AudioBuffer (null = failed to load)
+const voiceBuf = {};          // id -> AudioBuffer
+const voiceJob = {};          // id -> promise while it is loading; a failed download is tried again next time
 let voiceSrc = null;
-async function loadVoice(id) {
-  if (id in voiceBuf) return voiceBuf[id];
-  if (!VOICE_URLS[id] || !ctx) return null;
-  try {
-    const ab = await (await fetch(VOICE_URLS[id])).arrayBuffer();
-    voiceBuf[id] = await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej));
-  } catch (e) { voiceBuf[id] = null; }
-  return voiceBuf[id];
+function loadVoice(id) {
+  if (voiceBuf[id]) return Promise.resolve(voiceBuf[id]);
+  if (!VOICE_URLS[id] || !ctx) return Promise.resolve(null);
+  voiceJob[id] ||= (async () => {
+    try {
+      const r = await fetch(VOICE_URLS[id]);
+      if (!r.ok) throw new Error(r.status);
+      const ab = await r.arrayBuffer();
+      voiceBuf[id] = await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej));
+    } catch (e) { /* tried again next time */ }
+    delete voiceJob[id];
+    return voiceBuf[id] || null;
+  })();
+  return voiceJob[id];
 }
 async function preloadVoices() {
   for (const id of Object.keys(VOICE_URLS)) { await loadVoice(id); await new Promise((r) => setTimeout(r, 60)); }
@@ -287,5 +297,6 @@ export const sfx = {
       else { ctx?.resume(); window.speechSynthesis?.resume(); }
     } catch (e) { /* ignore */ }
   },
-  resume() { initAudio(); },
+  resume: wake,
+  heal,
 };

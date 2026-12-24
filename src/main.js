@@ -23,6 +23,7 @@ window.__game = new Phaser.Game({
   roundPixels: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: 720, height: 1280 },
   input: { activePointers: 3 },
+  audio: { noAudio: true },                 // all sound comes from audio.js; a second audio engine only disturbs phones
   scene: [Boot, Menu, Eve, Past, Present, Future, Morning, Joy, Dinner],
 });
 

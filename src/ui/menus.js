@@ -40,11 +40,27 @@ export function showHow() {
   overlay(c, { slot: 'how' });
 }
 
+// Start only when sound really works. If the phone holds it back, the same button asks for one more tap;
+// after that the game starts in any case.
+export function soundButton(label, onGo) {
+  let tries = 0, busy = false;
+  const b = btn(label, '', async () => {
+    if (busy) return;
+    busy = true; tries += 1; sfx.heal();
+    const ok = sfx.muted || await sfx.ready(1200);
+    busy = false;
+    if (!b.isConnected) return;
+    if (ok || tries > 1) { onGo(); return; }
+    b.textContent = 'TAP TO TURN SOUND ON';
+  });
+  return b;
+}
+
 export function showInstructions({ kicker, title, text, onGo, onSkip }) {
   const c = h('div', 'card');
   c.innerHTML = `<div class="q-label">${esc(kicker)}</div><h2>${esc(title)}</h2>
     <div class="ornament">&#10043; &#10043; &#10043;</div>${text ? `<p>${text}</p>` : ''}`;
-  c.appendChild(btn('GO!', '', () => { closeSlot('intro'); onGo(); }));
+  c.appendChild(soundButton('GO!', () => { closeSlot('intro'); onGo(); }));
   if (onSkip) c.appendChild(btn('SKIP BONUS', 'ghost', () => { closeSlot('intro'); onSkip(); }));
   return overlay(c, { slot: 'intro' });
 }

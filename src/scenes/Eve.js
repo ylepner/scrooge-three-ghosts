@@ -4,7 +4,8 @@ import { sfx } from '../audio.js';
 import { GROUND_Y } from '../config.js';
 import { FAR_H, HD_SCALE, GHOST_FRAMES, paintPage } from '../art-hd.js';
 import { OFFICE as WIN } from '../art-story.js';
-import { h, btn, overlay, closeSlot } from '../ui/dom.js';
+import { h, overlay, closeSlot } from '../ui/dom.js';
+import { soundButton } from '../ui/menus.js';
 
 const FEET = GROUND_Y + 8;
 const DESK = { x: 74, y: FEET + 4 };                 // left edge and floor line of Scrooge's desk
@@ -94,10 +95,9 @@ export default class Eve extends Story {
     if (sfx.muted || await sfx.ready(1500) || this.left) return;
     await new Promise((res) => {
       const c = h('div', 'card', '<h2>Christmas Eve</h2><div class="ornament">&#10043; &#10043; &#10043;</div>');
-      c.appendChild(btn('TAP TO BEGIN', '', () => { closeSlot('intro'); res(); }));
+      c.appendChild(soundButton('TAP TO BEGIN', () => { closeSlot('intro'); res(); }));
       overlay(c, { slot: 'intro' });
     });
-    await sfx.ready(1500);
   }
 
   note(x) {
