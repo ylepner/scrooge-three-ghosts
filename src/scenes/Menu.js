@@ -41,7 +41,7 @@ export default class Menu extends Phaser.Scene {
 
     this.openMenu = () => showMenu({
       onPlay: () => { session.reset(); clearUI(); this.scene.start('Eve'); },
-      onLevel: (key) => { session.reset(); clearUI(); this.scene.start(key); },
+      onLevel: (key) => { clearUI();      /* rounds chosen one by one add up to one game */ this.scene.start(key); },
     });
     this.openMenu();
   }

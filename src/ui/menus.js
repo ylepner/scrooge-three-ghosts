@@ -160,11 +160,11 @@ function thinkCard() {
 }
 
 // Final screen: total score and the words of this game, split by the check in round 3.
-export function showSummary({ total, best, rounds, remembered, review, onAgain, onMenu }) {
+export function showSummary({ total, best, rounds, remembered, review, listed, onAgain, onMenu }) {
   const c = h('div', 'card');
   const lines = rounds.map((r) => `<div>${esc(r.title)}: <b>${r.score}</b></div>`).join('');
-  c.innerHTML = `<h2>Well done!</h2><div class="ornament">&#10043; &#10043; &#10043;</div>
-    <div class="scorebox">${total}</div><div>total score &middot; ${total > best ? 'your best game!' : `best game: ${best}`}</div>
+  c.innerHTML = `<h2>${rounds.length ? 'Well done!' : 'Merry Christmas!'}</h2><div class="ornament">&#10043; &#10043; &#10043;</div>`;
+  if (rounds.length) c.innerHTML += `<div class="scorebox">${total}</div><div>total score &middot; ${total > best ? 'your best game!' : `best game: ${best}`}</div>
     <div style="margin:8px 0;font-size:15px">${lines}</div>`;
   c.appendChild(thinkCard());
   const group = (title, words, cls) => {
@@ -173,7 +173,8 @@ export function showSummary({ total, best, rounds, remembered, review, onAgain, 
     words.forEach((w) => g.appendChild(wordCard(w)));
     c.appendChild(g);
   };
-  if (remembered.length + review.length) c.appendChild(h('p', '', '<small>Tap a word to see how Dickens used it.</small>'));
+  c.appendChild(h('p', '', '<small>Tap a word to see how Dickens used it.</small>'));
+  group('Words from the book', listed, 'ok');
   group('Words you know', remembered, 'ok');
   group('Worth another look', review, 'no');
   c.appendChild(btn('PLAY AGAIN', '', onAgain));

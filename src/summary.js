@@ -6,11 +6,11 @@ import { store } from './storage.js';
 // Final screen of a play-through (total score and the words of this game).
 export function openSummary(scene) {
   const best = store.data.bestGame;
-  store.addGame(session.total());
+  if (session.rounds.some((r) => r.key !== 'joy')) store.addGame(session.total());
   showSummary({
     best,
     total: session.total(), rounds: session.rounds, ...session.recall(),
     onAgain: () => { session.reset(); clearUI(); scene.scene.start('Past'); },
-    onMenu: () => { clearUI(); scene.scene.start('Menu'); },
+    onMenu: () => { session.reset(); clearUI(); scene.scene.start('Menu'); },
   });
 }

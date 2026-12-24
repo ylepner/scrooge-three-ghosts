@@ -117,6 +117,10 @@ canvas { display: block; touch-action: none; }
 .chip { padding: 5px 10px; border-radius: 14px; font-size: 15px; border: 1.5px solid; }
 .chip.ok { background: #dff0d6; border-color: #2d7a3a; color: #1f5a2a; }
 .chip.no { background: #f7e6c0; border-color: #b8860b; color: #6a4a10; }
+button.chip { font-family: inherit; min-height: 38px; cursor: pointer; touch-action: manipulation; box-shadow: 0 2px 0 #2d7a3a; }
+button.chip:active { transform: translateY(2px); box-shadow: none; }
+.pic-card { max-width: 300px; cursor: pointer; }
+.pic-card img { width: 150px; height: 150px; object-fit: contain; image-rendering: pixelated; }
 .scorebox { font: bold 38px var(--serif); color: var(--burgundy); margin: 4px 0; }
 
 /* ---------- words on the final screen ---------- */

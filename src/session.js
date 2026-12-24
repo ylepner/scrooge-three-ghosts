@@ -16,11 +16,13 @@ export const session = {
   // money Scrooge carries into the last round (coins left from round 1 + money earned in round 2)
   goldTotal() { return this.rounds.reduce((s, r) => s + (r.gold || 0), 0); },
   total() { return this.rounds.reduce((s, r) => s + r.score, 0); },
-  // the result of the check in round 3: words remembered, and words worth another look
+  // the result of the check in round 3: words remembered, and words worth another look.
+  // Without that check `listed` has the words met so far, or all the words when only the bonus was played.
   recall() {
     const met = new Set(this.rounds.flatMap((r) => r.answers.map((a) => a.form)));
     const check = this.answersOf('future');
     const words = DICKENS.filter((w) => met.has(w.form));
-    return { remembered: words.filter((w) => check.get(w.form)), review: words.filter((w) => !check.get(w.form)) };
+    if (!check.size) return { remembered: [], review: [], listed: words.length ? words : DICKENS };
+    return { listed: [], remembered: words.filter((w) => check.get(w.form)), review: words.filter((w) => !check.get(w.form)) };
   },
 };

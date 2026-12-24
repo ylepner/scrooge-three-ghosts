@@ -104,8 +104,7 @@ export default class Dinner extends Story {
     this.left = true; sfx.stopMusic();
     this.time.removeAllEvents(); this.time.clearPendingEvents();
     clearUI();
-    // the final screen opens over this picture; a round started from the menu for a test just goes back
-    if (session.rounds.some((r) => r.key !== 'joy')) openSummary(this); else this.scene.start('Menu');
+    openSummary(this);                 // the final screen opens over this picture
   }
 
   update(time) {

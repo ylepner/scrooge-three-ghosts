@@ -6,7 +6,7 @@ import { CHRISTMAS, idOf } from '../christmas.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 import { session } from '../session.js';
-import { h, PAUSE_ICON, btn, overlay, clearUI, root, esc, shuffle } from '../ui/dom.js';
+import { h, PAUSE_ICON, btn, overlay, clearUI, root, esc, shuffle, closeSlot } from '../ui/dom.js';
 import { showInstructions } from '../ui/menus.js';
 import { pauseGame } from '../ui/pause.js';
 
@@ -201,13 +201,27 @@ export default class Joy extends Phaser.Scene {
     session.add('joy', 'Christmas Joy', score, [], 0);
     store.addRound('joy', score);
     const c = h('div', 'card');
-    const chips = this.delivered.map((w) => `<span class="chip ok">&#10003; ${esc(w)}</span>`).join('');
     c.innerHTML = `<h2>Christmas Joy!</h2><div class="ornament">&#10043; &#10043; &#10043;</div>
       <div class="scorebox">&#9733; ${this.stars}</div><div>stars collected</div>
-      <p style="margin-bottom:2px">Christmas words you found</p><div class="chips">${chips}</div>`;
+      ${this.delivered.length ? '<p style="margin-bottom:2px">Christmas words you found</p><small>Tap a word to see and hear it again.</small><div class="chips"></div>' : ''}`;
+    this.delivered.forEach((word) => {
+      const b = h('button', 'chip ok', esc(word));
+      b.type = 'button'; b.addEventListener('click', () => this.showAgain(word));
+      c.querySelector('.chips').appendChild(b);
+    });
     c.appendChild(btn('CONTINUE', '', () => this.skip()));
     c.appendChild(btn('PLAY AGAIN', 'ghost', () => { clearUI(); this.scene.restart(); }));
     overlay(c, { slot: 'results' });
+  }
+
+  // The picture card once more, from the list of words; a tap anywhere closes it.
+  showAgain(word) {
+    const { def } = this.words.find((w) => w.word === word);
+    sfx.heal(); sfx.voice(word);
+    const pic = this.textures.get('ic_' + idOf(word)).getSourceImage().toDataURL();
+    const c = h('div', 'card pic-card', `<img src="${pic}" alt=""/><h2>${esc(word)}</h2><p>${esc(def)}</p><small>tap to continue</small>`);
+    overlay(c, { slot: 'pic' });
+    root().querySelector('[data-slot="pic"]').addEventListener('click', () => closeSlot('pic'));
   }
 
   // ---------------------------------------------------------------- loop
