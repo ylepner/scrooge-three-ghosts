@@ -124,7 +124,12 @@ export default class Joy extends Phaser.Scene {
   speed() { return Phaser.Math.Linear(JOY.SPEED_START, JOY.SPEED_END, Math.min(1, this.t / JOY.DURATION)); }
 
   drop() {
-    if (!this.running || this.paused || this.reveal || this.cool > 0) return;
+    if (!this.running || this.paused) return;
+    if (this.reveal) {                                               // a tap closes the picture, but not a hasty tap right after it opened
+      if (this.reveal.t > JOY.REVEAL_MIN) { this.endPicture(); this.cool = JOY.COOLDOWN; }
+      return;
+    }
+    if (this.cool > 0) return;
     this.cool = JOY.COOLDOWN;
     const g = this.add.image(JOY.SLEIGH_X + 6, this.sleigh.y + 20, 'gift' + Phaser.Math.Between(0, 3)).setScale(2).setDepth(22);
     this.gifts.push({ g, y: g.y, x: g.x, vy: 0, done: false });
@@ -167,10 +172,12 @@ export default class Joy extends Phaser.Scene {
     const pic = this.add.image(0, -50, 'ic_' + idOf(entry.word)).setScale(4);
     const t1 = txt(this, 0, 50, entry.word.toUpperCase(), 28, '#7a1a2b', { ox: 0.5, oy: 0.5, st: 0 });
     const t2 = txt(this, 0, 90, entry.def, 12, '#4a3a2a', { ox: 0.5, oy: 0.5, st: 0, w: 230, align: 'center' });
-    c.add([g, rays, pic, t1, t2]);
+    const t3 = txt(this, 0, 146, 'tap to continue', 14, '#fff6dc', { ox: 0.5, oy: 0.5 }).setAlpha(0);
+    this.tweens.add({ targets: t3, alpha: 1, delay: 1000, duration: 500 });
+    c.add([g, rays, pic, t1, t2, t3]);
     this.tweens.add({ targets: c, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
     this.tweens.add({ targets: pic, y: -56, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    this.reveal = { t: 0, dur: JOY.REVEAL_S, c, shade };
+    this.reveal = { t: 0, c, shade };
   }
 
   endPicture() {
@@ -206,7 +213,7 @@ export default class Joy extends Phaser.Scene {
   // ---------------------------------------------------------------- loop
   update(time, delta) {
     const dt = Math.min(delta / 1000, 0.05);
-    const k = this.reveal ? JOY.SLOW : 1;                       // slow motion while a picture is shown
+    const k = !this.reveal ? 1 : this.reveal.t < JOY.SLOW_S ? JOY.SLOW : 0;   // a picture is shown: slow motion, then everything waits
     const V = this.running && !this.paused ? this.speed() * k : (this.running ? 0 : 60);
     const wdt = dt * k;
     this.far.tilePositionX += V * dt * 0.1;
@@ -241,10 +248,7 @@ export default class Joy extends Phaser.Scene {
 
     if (!this.running || this.paused) return;
 
-    if (this.reveal) {
-      this.reveal.t += dt;
-      if (this.reveal.t >= this.reveal.dur) this.endPicture();
-    }
+    if (this.reveal) this.reveal.t += dt;                        // the picture stays until the player taps
     this.t += wdt; this.cool -= dt;
     this.bar.width = Math.max(1, 160 * Math.min(1, this.t / JOY.DURATION));
     this.starText.setText('x ' + this.stars);

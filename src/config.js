@@ -76,8 +76,8 @@ export const JOY = {
   DURATION: 34,                       // seconds of flying (picture reveals are not counted)
   WORDS: 10,                          // golden chimneys per game, one new word each
   GOLDEN_EVERY: 3,                    // every 3rd chimney is golden
-  REVEAL_S: 2.6,                      // how long the picture card stays
-  SLOW: 0.1,                          // world speed while a picture is shown
+  REVEAL_MIN: 0.6,                    // the picture card stays until a tap; a tap earlier than this does not count
+  SLOW: 0.1, SLOW_S: 1.5,             // world speed while a picture is shown; after SLOW_S seconds it stops
   SPEED_START: 135, SPEED_END: 175,   // px/s the rooftops scroll
   SLEIGH_X: 98, SLEIGH_Y: 170,
   GRAVITY: 900,
