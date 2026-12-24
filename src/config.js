@@ -62,8 +62,8 @@ export const L2 = {
   SPEED_MAX: 125,
   WORDS_EARLY: 3,        // falling words per challenge (first half)
   WORDS_LATE: 4,
-  READ_BASE: 1.0,        // seconds to read the meaning before words fall
-  READ_PER_CHAR: 0.022,  // plus a little more for longer meanings
+  READ_BASE: 2.5,        // seconds to read the meaning before words fall
+  READ_PER_CHAR: 0.04,   // plus a little more for longer meanings
   STAGGER: 0.45,         // seconds between words of the same challenge
   MOVE: 210,             // px/s with keys / buttons
   DRAG: 460,             // px/s when following a finger

@@ -212,10 +212,10 @@ function office(scene) {
   for (let i = 0; i < GHOST_FRAMES; i++) tex(scene, 'hm' + i, 64, 74, (c, w, h) => { marleyFrame(c, i); finish(c, w, h, { rim: [210, 255, 245], line: [24, 52, 62] }); });
 }
 
-// ---------- Evie, whose voice reads the words: long wavy fair hair with a parting, a warm brown jumper.
+// ---------- Evie, whose voice reads the words: long wavy fair hair with a parting, a warm red jumper.
 // She is only seen from the chest up. Frames: 0 looking, 1 winking ----------
 function evie(scene) {
-  const H = '#ecc878', HL = '#fbe6ac', HD = '#c8974c', ROOT = '#a87a42', J = '#543629', JL = '#6b4838', JD = '#3b241b', SKIN = '#fbdcc4', LIP = '#d0566a';
+  const H = '#ecc878', HL = '#fbe6ac', HD = '#c8974c', ROOT = '#a87a42', J = '#c02a38', JL = '#dc4a54', JD = '#8e1a2a', SKIN = '#fbdcc4', LIP = '#d0566a';
   [0, 1].forEach((f) => tex(scene, 'evie' + f, 38, 52, (c, w, h) => {
     const r = rng(5), wave = (y, p) => Math.round(Math.sin(y / 2.6 + p) * 1.1);
     for (let y = 9; y < 42; y++) { const half = 9 + Math.min(3, (y - 9) * 0.22); box(c, 18 - half + wave(y, 0), y, half * 2 + 1, 1, HD); }      // hair behind
