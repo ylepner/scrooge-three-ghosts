@@ -18,6 +18,7 @@ const OBSTACLES = {
   barrel: { w: 24, h: 24, scale: 2 },
   drift: { w: 40, h: 16, scale: 2.5 },
 };
+const HOUSES = L1.SCROLL * 0.45;            // px/s the houses move
 const rand = (a, b) => a + Math.random() * (b - a);
 const GRUMBLES = ['Humbug!', 'Humbug!', 'Bah! Humbug!', 'Bah!'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -30,6 +31,8 @@ export default class Past extends Phaser.Scene {
     setupCam(this);
     clearUI();
     this.world = buildWorld(this);
+    // Evie's shop passes by once: it is in the middle of the screen halfway through the round
+    this.shop = this.add.container(W / 2 + (L1.RUN_SECONDS / 2) * HOUSES, GROUND_Y + 2, [this.add.image(0, 0, 'shop').setOrigin(0.5, 1), txt(this, 0, -67, "EVIE'S BOOK CLUB", 11, '#ffe27a', { ox: 0.5, oy: 0.5, st: 0 })]).setDepth(2.5);
 
     // ----- state -----
     this.running = false;
@@ -287,6 +290,7 @@ export default class Past extends Phaser.Scene {
     this.runT += dt;
     this.dist += L1.SCROLL * dt;
     this.world.update(dt, L1.SCROLL);
+    this.shop.x -= HOUSES * dt;
     if (this.inv > 0) this.inv -= dt;
 
     this.grumble(dt);

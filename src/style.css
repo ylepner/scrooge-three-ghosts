@@ -85,6 +85,10 @@ canvas { display: block; touch-action: none; }
   .menu .row .btn { margin-top: 8px; }
   .menu .rounds .btn { min-height: 36px; }
 }
+.seal { flex: none; align-self: flex-start; width: clamp(74px, 13vh, 100px); margin: 10px 0 0 -8px; transform: rotate(-10deg); filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .55)); }
+.seal-top { font: bold 9px var(--serif); letter-spacing: .08em; fill: #f3e6c4; }
+.seal-name { font: italic bold 26px var(--serif); fill: #f0cf6a; }
+.seal-stars { font-size: 8px; fill: #f0cf6a; }
 .menu .stats { color: var(--cream); font-size: 14px; margin-top: 12px; text-shadow: 0 1px 3px #000; }
 
 /* ---------- question panel ---------- */

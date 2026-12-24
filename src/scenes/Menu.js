@@ -22,7 +22,7 @@ export default class Menu extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#060920');
     this.world.sky.y = 150;                                          // the moon hangs beside the ghosts, not behind the title
     this.world.bank.setVisible(false);
-    this.world.far.tilePositionX = 40;                               // the clock tower between the title and the ghosts
+    this.world.far.tilePositionX = 4;                                // the clock tower between the title and the ghosts
     this.world.snow.setPosition(0, 90); this.world.snowNear.setPosition(0, 90);
     this.world.lamps.forEach((l) => { l.pool.setVisible(false); l.lamp.setVisible(false); l.glow.setVisible(false); });
     this.add.image(0, GROUND_Y - 214, 'dusk').setOrigin(0, 0).setDisplaySize(360, 230).setDepth(4);

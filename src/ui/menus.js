@@ -3,10 +3,19 @@ import { QUESTIONS } from '../questions.js';
 import { store } from '../storage.js';
 import { sfx } from '../audio.js';
 
+// A gold and burgundy seal, like a mark of quality: who reads the words in the game.
+const teeth = Array.from({ length: 48 }, (_, i) => { const a = (i * Math.PI) / 24, r = i % 2 ? 45 : 49; return `${(50 + r * Math.cos(a)).toFixed(1)},${(50 + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
+const SEAL = `<svg class="seal" viewBox="0 0 100 100" role="img" aria-label="Voiced by Evie">
+  <defs><path id="seal-arc" d="M 22.5 51 A 27.5 27.5 0 0 1 77.5 51"/></defs>
+  <polygon points="${teeth}" fill="#d4a72c"/><circle cx="50" cy="50" r="42" fill="#7d2035"/><circle cx="50" cy="50" r="39.5" fill="none" stroke="#f0cf6a" stroke-width="1"/>
+  <text class="seal-top"><textPath href="#seal-arc" startOffset="50%" text-anchor="middle">VOICED BY</textPath></text>
+  <text class="seal-name" x="50" y="63" text-anchor="middle">Evie</text>
+  <text class="seal-stars" x="50" y="78" text-anchor="middle">&#9733; &#9733; &#9733;</text></svg>`;
+
 export function showMenu({ onPlay, onLevel }) {
   const m = h('div', 'menu');
   m.innerHTML = `<div class="title">Scrooge:<br/>The Three Ghosts</div>
-    <div class="sub">A Christmas Vocabulary Adventure</div>`;
+    <div class="sub">A Christmas Vocabulary Adventure</div>${SEAL}`;
   const box = h('div', 'buttons');
   box.appendChild(btn('PLAY', '', onPlay));
   if (store.finishedOnce) {              // the first game is played as a whole, then any round can be chosen

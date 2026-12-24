@@ -212,4 +212,51 @@ function office(scene) {
   for (let i = 0; i < GHOST_FRAMES; i++) tex(scene, 'hm' + i, 64, 74, (c, w, h) => { marleyFrame(c, i); finish(c, w, h, { rim: [210, 255, 245], line: [24, 52, 62] }); });
 }
 
-export function buildStoryTextures(scene) { office(scene); bedroom(scene); dining(scene); }
+// ---------- Evie, whose voice reads the words: long wavy fair hair with a parting, a warm brown jumper.
+// She is only seen from the chest up. Frames: 0 looking, 1 winking ----------
+function evie(scene) {
+  const H = '#ecc878', HL = '#fbe6ac', HD = '#c8974c', ROOT = '#a87a42', J = '#543629', JL = '#6b4838', JD = '#3b241b', SKIN = '#fbdcc4', LIP = '#d0566a';
+  [0, 1].forEach((f) => tex(scene, 'evie' + f, 38, 52, (c, w, h) => {
+    const r = rng(5), wave = (y, p) => Math.round(Math.sin(y / 2.6 + p) * 1.1);
+    for (let y = 9; y < 42; y++) { const half = 9 + Math.min(3, (y - 9) * 0.22); box(c, 18 - half + wave(y, 0), y, half * 2 + 1, 1, HD); }      // hair behind
+    for (let y = 24; y < 52; y++) { const half = Math.min(11, 5 + (y - 24) * 1.6); for (let x = Math.ceil(18 - half); x <= 18 + half; x++) { const v = r(); box(c, x, y, 1, 1, v > 0.82 ? JL : v < 0.2 || x > 26 ? JD : J); } }   // fluffy jumper
+    box(c, 14, 22, 9, 4, J); box(c, 14, 22, 9, 1, JL); box(c, 15, 25, 7, 1, JD);                                                       // high collar
+    disc(c, 18, 14, 8, SKIN); box(c, 13, 20, 11, 2, SKIN);
+    [12, 20].forEach((x) => {
+      if (f && x === 20) { box(c, 20, 15, 1, 1, '#5a3a2a'); box(c, 21, 14, 3, 1, '#5a3a2a'); box(c, 24, 15, 2, 1, '#5a3a2a'); return; }
+      box(c, x, 13, 5, 4, '#ffffff'); box(c, x + 1, 12, 3, 5, '#5a9fd0'); box(c, x + 1, 14, 3, 2, '#1c3048'); box(c, x + 1, 13, 1, 2, '#ffffff'); box(c, x + 1, 11, 3, 1, '#5a3a2a');
+      box(c, x === 12 ? 11 : 25, 12, 1, 1, '#5a3a2a');
+    });
+    box(c, 12, 9, 4, 1, '#b08048'); box(c, 21, 9, 4, 1, '#b08048');                                                                    // brows
+    box(c, 11, 17, 3, 2, '#f9b8a6'); box(c, 23, 17, 3, 2, '#f9b8a6'); box(c, 18, 16, 1, 1, '#eab59a');
+    box(c, 16, 18, 5, 1, LIP); box(c, 17, 19, 3, 1, '#ffffff'); box(c, 17, 20, 3, 1, LIP); box(c, 15, 17, 1, 1, LIP); box(c, 21, 17, 1, 1, LIP);   // an open smile
+    // hair in front: parted on top, falling in waves over the shoulders
+    for (let y = 4; y < 12; y++) {
+      const out = Math.min(10, 4 + (y - 4) * 1.6), open = y < 7 ? 0 : (y - 6) * 1.9;
+      for (let x = Math.ceil(18 - out); x <= 18 + out; x++) if (Math.abs(x - 17) >= open) box(c, x, y, 1, 1, Math.abs(x - 17) < open + 1 && y < 10 ? ROOT : y < 6 ? (x === 17 ? ROOT : H) : (x + y) % 5 === 0 ? HL : H);
+    }
+    for (let y = 11; y < 42; y++) {
+      const t = Math.min(4, 2 + (y - 11) * 0.16), a = wave(y, 0), b = wave(y, 1.4), end = y > 38 ? y - 38 : 0;
+      box(c, 8 + a - (y > 20 ? 1 : 0) + end, y, t + 1 - end, 1, H); box(c, 9 + a + end, y, 1, 1, HL); box(c, 10 + a + (y > 24 ? 1 : 0), y, 1, 1, HD);
+      box(c, 29 + b - t + (y > 20 ? 1 : 0), y, t + 1 - end, 1, H); box(c, 27 + b, y, 1, 1, HL); box(c, 29 + b + (y > 20 ? 1 : 0) - end, y, 1, 1, HD);
+    }
+    finish(c, w, h, { rim: [255, 232, 180] });
+  }));
+  // a bookshop in the street of round 1, with Evie looking out of its window
+  tex(scene, 'shop', 128, 84, (c) => {
+    const r = rng(11), cols = ['#a8324a', '#2f6a5a', '#d4a72c', '#4a5a94', '#8a5a9a', '#c8703a'];
+    box(c, 2, 12, 124, 72, '#1f3f36'); box(c, 4, 14, 120, 70, '#2c5a4c');
+    box(c, 10, 36, 72, 38, '#d4a72c'); box(c, 12, 38, 68, 34, '#ffdf8e'); box(c, 12, 38, 68, 8, '#ffedb8');
+    c.drawImage(scene.textures.get('evie0').getSourceImage(), 4, 0, 30, 32, 32, 40, 30, 32);
+    [[13, 31], [62, 80]].forEach(([a, b]) => [55, 72].forEach((base) => { for (let x = a; x < b - 2;) { const w = 3 + Math.floor(r() * 2), h = 8 + Math.floor(r() * 5); box(c, x, base - h, w, h, cols[Math.floor(r() * 6)]); box(c, x, base - h + 2, w, 1, '#ffe9b0'); x += w; } box(c, a, base, b - a, 1, '#7a4e30'); }));
+    box(c, 25, 62, 1, 9, '#1c1a22'); box(c, 22, 70, 7, 2, '#1c1a22'); disc(c, 25, 56, 3, '#1c1a22'); box(c, 22, 56, 7, 5, '#1c1a22'); box(c, 23, 54, 2, 4, '#5c5a68'); box(c, 22, 59, 7, 1, '#3fb0e8'); box(c, 23, 61, 5, 1, '#1c1a22');      // her microphone
+    box(c, 8, 72, 76, 4, '#5a3a24'); box(c, 8, 71, 76, 2, '#f4f8ff');
+    box(c, 92, 38, 26, 46, '#5c1626'); box(c, 94, 40, 22, 44, '#7d2035'); box(c, 97, 43, 16, 16, '#ffdf8e'); box(c, 104, 43, 2, 16, '#7d2035'); box(c, 112, 64, 2, 3, '#ffd84a');
+    disc(c, 105, 51, 5, '#1f7a3a'); disc(c, 105, 51, 2, '#ffdf8e'); box(c, 104, 55, 3, 2, '#d8322e');
+    for (let x = 4; x < 124; x += 8) { box(c, x, 28, 8, 7, (x / 8) % 2 < 1 ? '#a8324a' : '#f3e6c4'); box(c, x + 1, 35, 6, 1, (x / 8) % 2 < 1 ? '#a8324a' : '#f3e6c4'); }
+    box(c, 0, 6, 128, 22, '#d4a72c'); box(c, 2, 8, 124, 18, '#3d0f1b');
+    box(c, 0, 2, 128, 5, '#f4f8ff'); for (let x = 3; x < 126; x += 9) box(c, x, 7, 3 + (x % 4), 2, '#f4f8ff');
+  });
+}
+
+export function buildStoryTextures(scene) { office(scene); bedroom(scene); dining(scene); evie(scene); }

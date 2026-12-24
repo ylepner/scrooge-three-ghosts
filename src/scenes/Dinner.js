@@ -69,13 +69,27 @@ export default class Dinner extends Story {
       }
       this.play('jingle');
     }
-    await this.wait(700);
+    await this.wait(500);
+    await this.peek();
     this.tim.setTexture('p_tim1'); this.play('good'); this.sparks(236, 480, 10, 0xffd84a);
     await this.say(236, 474, 'God bless Us, Every One!', 2600, { size: 15, w: 200 });   // the last words of the book
     root().querySelector('.skip-btn')?.remove();
     const b = btn('CONTINUE', 'scene-btn', () => { if (!this.scene.isPaused()) this.end(); });
     b.dataset.slot = 'hud';
     root().appendChild(b);
+  }
+
+  // Evie, the voice of the game, looks in at the window, winks and is gone
+  async peek() {
+    const low = WIN.y + WIN.h + 82, e = this.add.sprite(WIN.x + WIN.w / 2, low, 'evie0').setOrigin(0.5, 1).setScale(HD_SCALE).setDepth(4);
+    this.tweens.add({ targets: e, y: low - 50, duration: 450, ease: 'Back.easeOut' });
+    await this.wait(1050);
+    e.setTexture('evie1'); this.play('open'); this.sparks(e.x + 14, low - 104, 4, 0xffe27a);
+    await this.wait(550);
+    e.setTexture('evie0');
+    await this.wait(400);
+    this.tweens.add({ targets: e, y: low, duration: 350, ease: 'Quad.easeIn', onComplete: () => e.destroy() });
+    await this.wait(450);
   }
 
   lightCandle([dx, y]) {
