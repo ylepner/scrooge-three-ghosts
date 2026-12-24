@@ -85,7 +85,7 @@ canvas { display: block; touch-action: none; }
   .menu .row .btn { margin-top: 8px; }
   .menu .rounds .btn { min-height: 36px; }
 }
-.seal { flex: none; align-self: flex-start; width: clamp(74px, 13vh, 100px); margin: 10px 0 0 -8px; transform: rotate(-10deg); filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .55)); }
+.seal { flex: none; align-self: flex-start; width: clamp(74px, 13vh, 100px); margin: 10px 0 0 max(-8px, calc(50% - 28.125vh + 12px)); /* on a wide screen: at the edge of the 9:16 game field */ transform: rotate(-10deg); filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .55)); }
 .seal-top { font: bold 9px var(--serif); letter-spacing: .08em; fill: #f3e6c4; }
 .seal-name { font: italic bold 26px var(--serif); fill: #f0cf6a; }
 .seal-stars { font-size: 8px; fill: #f0cf6a; }
@@ -137,7 +137,7 @@ canvas { display: block; touch-action: none; }
 
 /* ---------- small HUD buttons over the game ---------- */
 .hud-btn {
-  position: absolute; top: calc(8px + env(safe-area-inset-top)); right: 8px; width: 42px; height: 42px; border-radius: 50%;
+  position: absolute; top: calc(8px + env(safe-area-inset-top)); right: max(8px, calc(50% - 28.125vh + 8px)); width: 42px; height: 42px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; padding: 0; box-sizing: border-box;
   color: var(--cream); background: linear-gradient(180deg, #8a2a40, #4d1322); border: 2px solid var(--gold); cursor: pointer; touch-action: manipulation;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 3px 0 var(--burgundy-d), 0 5px 8px rgba(0, 0, 0, .35);
@@ -146,7 +146,7 @@ canvas { display: block; touch-action: none; }
 .hud-btn:active { transform: translateY(2px); }
 
 .skip-btn {
-  position: absolute; top: calc(52px + env(safe-area-inset-top)); right: 4px; min-height: 40px; padding: 8px;
+  position: absolute; top: calc(52px + env(safe-area-inset-top)); right: max(4px, calc(50% - 28.125vh + 4px)); min-height: 40px; padding: 8px;
   font: italic 14px var(--serif); color: var(--cream); opacity: .65; text-decoration: underline; text-underline-offset: 3px;
   background: none; border: 0; cursor: pointer; touch-action: manipulation;
 }
