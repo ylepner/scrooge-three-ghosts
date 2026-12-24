@@ -18,12 +18,10 @@ export function showMenu({ onPlay, onLevel }) {
     <div class="sub">A Christmas Vocabulary Adventure</div>${SEAL}`;
   const box = h('div', 'buttons');
   box.appendChild(btn('PLAY', '', onPlay));
-  if (store.finishedOnce) {              // the first game is played as a whole, then any round can be chosen
-    box.appendChild(h('div', 'pick', 'or choose a round'));
-    const rounds = h('div', 'rounds');
-    [['1. The Chase', 'Past'], ['2. Word Rain', 'Present'], ['3. Memory Rush', 'Future'], ['Bonus', 'Joy']].forEach(([label, key]) => rounds.appendChild(btn(label, 'green', () => onLevel(key))));
-    box.appendChild(rounds);
-  }
+  box.appendChild(h('div', 'pick', 'or choose a round'));
+  const rounds = h('div', 'rounds');
+  [['1. The Chase', 'Past'], ['2. Word Rain', 'Present'], ['3. Memory Rush', 'Future'], ['Bonus', 'Joy']].forEach(([label, key]) => rounds.appendChild(btn(label, 'green', () => onLevel(key))));
+  box.appendChild(rounds);
   const row = h('div', 'row');
   row.appendChild(btn('HOW TO PLAY', 'ghost', () => showHow()));
   const snd = btn('', 'ghost', () => { sfx.toggle(); store.setMuted(sfx.muted); label(); });
@@ -74,15 +72,15 @@ export function showInstructions({ kicker, title, text, onGo, onSkip }) {
   return overlay(c, { slot: 'intro' });
 }
 
-export function showPause({ onResume, onMenu, onSkip }) {
+export function showPause({ onResume, onMenu, onSkip, skipLabel = 'SKIP BONUS' }) {
   const c = h('div', 'card');
   c.innerHTML = '<h2>Paused</h2><div class="ornament">&#10043; &#10043; &#10043;</div>';
   c.appendChild(btn('RESUME', '', () => { closeSlot('pause'); onResume(); }));
+  if (onSkip) c.appendChild(btn(skipLabel, 'ghost', () => { closeSlot('pause'); onSkip(); }));
   const snd = btn('', 'ghost', () => { sfx.toggle(); store.setMuted(sfx.muted); label(); });
   const label = () => { snd.textContent = sfx.muted ? 'SOUND: OFF' : 'SOUND: ON'; };
   label();
   c.appendChild(snd);
-  if (onSkip) c.appendChild(btn('SKIP BONUS', 'ghost', () => { closeSlot('pause'); onSkip(); }));
   c.appendChild(btn('MAIN MENU', 'ghost', () => { closeSlot('pause'); onMenu(); }));
   return overlay(c, { slot: 'pause' });
 }

@@ -89,12 +89,13 @@ export default class Future extends Phaser.Scene {
     b.addEventListener('click', () => {
       if (!this.running || this.paused) return;
       this.paused = true;
-      pauseGame(this, { onResume: () => { this.paused = false; }, onMenu: () => this.toMenu() });
+      pauseGame(this, { onResume: () => { this.paused = false; }, onMenu: () => this.toMenu(), onSkip: () => this.skip(), skipLabel: 'SKIP ROUND' });
     });
     root().appendChild(b);
   }
 
   toMenu() { clearUI(); this.scene.start('Menu'); }
+  skip() { clearUI(); this.scene.start('Morning'); }          // from the pause menu: no points for this round
 
   // ---------------------------------------------------------------- opening scene
   // The ghost appears, Scrooge offers all his money, the ghost takes it, says it changes nothing, and a grave opens.

@@ -110,12 +110,13 @@ export default class Past extends Phaser.Scene {
     b.addEventListener('click', () => {
       if (!this.running || this.paused) return;
       this.paused = true;
-      pauseGame(this, { onResume: () => { this.paused = false; }, onMenu: () => this.toMenu() });
+      pauseGame(this, { onResume: () => { this.paused = false; }, onMenu: () => this.toMenu(), onSkip: () => this.skip(), skipLabel: 'SKIP ROUND' });
     });
     root().appendChild(b);
   }
 
   toMenu() { clearUI(); this.scene.start('Menu'); }
+  skip() { clearUI(); this.scene.start('Present'); }          // from the pause menu: no points for this round
 
   press(btn) {
     this.tweens.add({ targets: btn, scale: 0.88, duration: 70, yoyo: true });
